@@ -1,0 +1,72 @@
+# Builds one rider's APK from the settings they made in the studio.
+# Started by the build server (worker/) with a random build id and the settings as base64 JSON.
+# The finished APK is attached to a short-lived pre-release named build-<id>.
+name: build-apk
+run-name: build ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: "Random id from the build server"
+        required: true
+      settings:
+        description: "Rider settings, base64 JSON"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ inputs.build_id }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Inputs only ever reach scripts through env vars, never pasted into a command.
+      BUILD_ID: ${{ inputs.build_id }}
+      SETTINGS_B64: ${{ inputs.settings }}
+    steps:
+      - name: Check build id
+        run: |
+          [[ "$BUILD_ID" =~ ^[a-z0-9]{12,32}$ ]] || { echo "bad build id"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Make the rider's app files
+        run: |
+          printf '%s' "$SETTINGS_B64" | base64 -d > "$RUNNER_TEMP/settings.json"
+          [ "$(stat -c%s "$RUNNER_TEMP/settings.json")" -lt 16384 ] || { echo "settings too large"; exit 1; }
+          python3 tools/generate.py "$RUNNER_TEMP/settings.json"
+
+      - name: Build and sign
+        env:
+          KEYSTORE_B64: ${{ secrets.BP_KEYSTORE_B64 }}
+          BP_KEYSTORE_PASSWORD: ${{ secrets.BP_KEYSTORE_PASSWORD }}
+          BP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rider.jks"
+          export BP_KEYSTORE_FILE="$RUNNER_TEMP/rider.jks"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleRelease --no-daemon -q
+          cp app/build/outputs/apk/release/app-release.apk "bike-panel-$BUILD_ID.apk"
+          rm -f "$RUNNER_TEMP/rider.jks"
+
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$BUILD_ID" "bike-panel-$BUILD_ID.apk" \
+            --prerelease --title "Rider build $BUILD_ID" \
+            --notes "Built from studio settings. Deleted automatically after 7 days."

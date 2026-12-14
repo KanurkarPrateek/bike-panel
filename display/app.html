@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bike Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="display.css">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  /* the layouts are designed at 980×452; scale to fit any phone */
+  #wrap{position:fixed;left:50%;top:50%;width:980px;height:452px;transform-origin:center}
+  #wrap .screen{width:100%;height:100%;border-radius:0}
+  #hint{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font:600 12px Inter,sans-serif;color:#fff;background:#000a;padding:6px 12px;border-radius:10px;opacity:0;transition:.4s;pointer-events:none}
+  #hint.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="screen" class="screen"></div></div>
+<div id="hint">Long-press anywhere for settings</div>
+<script src="display.js"></script>
+<script>
+(function () {
+  const native = window.Android;
+  // In a browser (no phone), show a sample so the page can be checked on its own.
+  const cfg = native ? JSON.parse(native.config()) : {
+    layout: "split", widgets: { a: "turn", b: "speed", c: "eta", m: "map", e: "music" }, theme: "dark",
+    accent: "#FFB547", numberFont: "cond", cornerRadius: 22, units: "kmh", speedWarningKmh: 60, speedSign: true,
+    bike: { name: "Sample", gaugeMaxKmh: 160 } };
+
+  const wrap = document.getElementById("wrap");
+  function fit() {
+    // keep the designed height, stretch the width to the phone's shape (flexible columns absorb it)
+    const w = Math.max(820, Math.min(1200, 452 * innerWidth / innerHeight));
+    wrap.style.width = w + "px";
+    const s = Math.min(innerWidth / w, innerHeight / 452);
+    wrap.style.transform = `translate(-50%,-50%) scale(${s})`;
+  }
+  addEventListener("resize", fit); fit();
+
+  BP.onAction = name => native && native.action(name);
+  BP.render(document.getElementById("screen"), cfg, {});
+  if (!native) BP.update({ speed: 0, lat: 18.5308, lon: 73.8475 });
+
+  // Long-press opens the settings menu (reset trip, permissions, home screen...).
+  let timer = null;
+  addEventListener("pointerdown", () => { timer = setTimeout(() => native && native.action("menu"), 800); });
+  ["pointerup", "pointercancel", "pointermove"].forEach(ev => addEventListener(ev, () => clearTimeout(timer)));
+
+  const hint = document.getElementById("hint");
+  if (!localStorage.seenHint) { hint.classList.add("on"); setTimeout(() => hint.classList.remove("on"), 4000); localStorage.seenHint = 1; }
+})();
+</script>
+</body>
+</html>

@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Release signing comes from the environment (set by the build server). Without it, the
+// release build is signed with the debug key so local builds still install.
+val ksFile = System.getenv("BP_KEYSTORE_FILE")
+
 android {
     namespace = "dev.bikepanel"
     compileSdk = 34
@@ -11,15 +15,28 @@ android {
         applicationId = "dev.bikepanel"
         minSdk = 26          // Android 8.0
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = (System.getenv("BP_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("BP_VERSION_NAME") ?: "0.2"
+    }
+
+    signingConfigs {
+        if (ksFile != null) {
+            create("rider") {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("BP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BP_KEY_ALIAS") ?: "bikepanel"
+                keyPassword = System.getenv("BP_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            // Signed with the debug key so it can be sideloaded without a keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            // Shrink hard: the app should stay a few hundred KB.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (ksFile != null) signingConfigs.getByName("rider") else signingConfigs.getByName("debug")
         }
     }
 
@@ -32,7 +49,5 @@ android {
     }
 }
 
-dependencies {
-    // OpenStreetMap map view: no API key, caches tiles on the phone.
-    implementation("org.osmdroid:osmdroid-android:6.1.18")
-}
+// No libraries: the display is the shared web engine in a WebView, and the map is Google's.
+dependencies {}

@@ -1,6 +1,9 @@
 #!/bin/bash
-# Builds the APK. Uses Gradle 8.7 unpacked in ~/.local/share/gradle-dist (the Homebrew
-# Gradle 9 can't run Android Gradle Plugin 8.5) and JDK 17.
+# Build the APK locally.
+#   ./build.sh                       default design
+#   ./build.sh my-settings.json      a design downloaded from the studio
+#   ./build.sh my-settings.json install   ...and install on a phone connected over USB
+# Needs JDK 17 (brew install openjdk@17) and the Android SDK. Downloads Gradle 8.7 on first run.
 set -e
 cd "$(dirname "$0")"
 export JAVA_HOME=${JAVA_HOME:-$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home}
@@ -12,7 +15,9 @@ if [ ! -d "$G" ]; then
   unzip -q /tmp/gradle-8.7.zip -d "$(dirname "$G")"
 fi
 [ -f local.properties ] || echo "sdk.dir=$ANDROID_HOME" > local.properties
-"$G/bin/gradle" assembleDebug --no-daemon -q
-cp app/build/outputs/apk/debug/app-debug.apk ./BikePanel.apk
-echo "Built: $(pwd)/BikePanel.apk"
-if [ "$1" = "install" ]; then "$ANDROID_HOME/platform-tools/adb" install -r BikePanel.apk; fi
+SETTINGS="${1:-}"; [ "$SETTINGS" = "install" ] && SETTINGS=""
+python3 tools/generate.py ${SETTINGS:+"$SETTINGS"}
+"$G/bin/gradle" assembleRelease --no-daemon -q
+cp app/build/outputs/apk/release/app-release.apk ./BikePanel.apk
+echo "Built: $(pwd)/BikePanel.apk ($(du -k BikePanel.apk | cut -f1) KB)"
+if [ "${!#}" = "install" ]; then "$ANDROID_HOME/platform-tools/adb" install -r BikePanel.apk; fi

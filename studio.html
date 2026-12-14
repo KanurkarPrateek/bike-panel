@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Bike Panel Studio: design your display</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bike Panel Studio: build your bike's dashboard app</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="display/display.css">
 <style>
 /* ===================== studio chrome ===================== */
 *{box-sizing:border-box;margin:0}
@@ -58,143 +60,6 @@ input[type=range]{flex:1;accent-color:#FFB547}
 .phone{padding:12px 20px;border-radius:44px;background:linear-gradient(145deg,#1a1b1e,#050506);box-shadow:0 40px 90px #000b, inset 0 0 0 1.5px #2c2d31}
 .legend{position:absolute;bottom:22px;display:flex;gap:16px;font:500 12px Inter;color:#8a919c}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
-
-/* ===================== the bike display ===================== */
-.screen{--accent:#FFB547;--num:"Barlow Condensed","Arial Narrow",sans-serif;--r:22px;
-  --bg:#060708;--card:#111317;--card2:#16191E;--hair:rgba(255,255,255,.07);--text:#F4F5F7;--mute:#8A919C;--faint:#565C66;
-  --red:#FF4D4D;--green:#1FA463;--greenDeep:#0E7A47;--turnText:#fff;
-  position:relative;width:980px;height:452px;border-radius:30px;overflow:hidden;background:var(--bg);color:var(--text);
-  font-family:Inter,sans-serif;display:flex;flex-direction:column;padding:10px;gap:8px}
-.screen.t-oled{--bg:#000;--card:#0A0A0C;--card2:#121215;--hair:rgba(255,255,255,.06)}
-.screen.t-day{--bg:#E4E7EC;--card:#FFFFFF;--card2:#F1F3F6;--hair:rgba(0,0,0,.07);--text:#0D0F12;--mute:#5B636E;--faint:#9aa1ab}
-.screen.t-night{--bg:#000;--card:#000;--card2:#0d0e10;--hair:rgba(255,255,255,.05);--text:#C9CCD2;--mute:#4D535C;--faint:#33373d;--red:#C93A3A}
-.st{height:22px;display:flex;align-items:center;gap:14px;padding:0 12px;font:600 13px Inter;color:var(--text);flex:none}
-.st .c{flex:1;text-align:center;color:var(--mute);font-weight:500;font-size:12px;letter-spacing:.04em}
-.st svg{width:15px;height:15px;vertical-align:-3px}
-.st .gps{color:var(--green)}
-.grid{flex:1;display:grid;gap:10px;min-height:0}
-.slot{container-type:size;position:relative;border-radius:var(--r);min-width:0;min-height:0;cursor:pointer}
-.slot::after{content:attr(data-tag);position:absolute;top:8px;left:8px;width:20px;height:20px;border-radius:6px;background:#FFB547;color:#111;
-  font:800 11px Inter;display:none;place-items:center;z-index:9}
-.editing .slot::after{display:grid}
-.editing .slot:hover{outline:2px dashed #FFB54799;outline-offset:2px}
-.slot.focus{outline:2px solid #FFB547!important;outline-offset:2px}
-.card{position:absolute;inset:0;background:var(--card);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
-.lbl{font:600 max(9.5px,min(5.5cqh,10.5px)) Inter;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
-.num{font-family:var(--num);font-weight:600;line-height:.88;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.over{color:var(--red)!important;fill:var(--red)!important}
-.empty{display:grid;place-items:center;font:500 12px Inter;color:var(--faint)}
-
-/* speed */
-.w-speed{display:flex;flex-direction:column;justify-content:center;padding:0 7cqw}
-.w-speed .row{display:flex;align-items:flex-end;gap:4cqw}
-.w-speed .num{font-size:min(64cqh,46cqw)}
-.w-speed .sinfo{padding-bottom:4cqh;display:flex;flex-direction:column;gap:3cqh}
-.limit{width:min(24cqh,15cqw);height:min(24cqh,15cqw);border-radius:50%;border:min(2.4cqh,1.6cqw) solid #E53935;background:#fff;color:#111;display:grid;place-items:center;font:700 min(9cqh,6cqw) var(--num)}
-.t-night .limit{filter:brightness(.6)}
-.bar{height:max(3px,2cqh);border-radius:3px;background:color-mix(in srgb,var(--text) 10%,transparent);margin-top:5cqh;overflow:hidden}
-.bar b{display:block;height:100%;background:var(--accent)}
-@container (max-height:120px){.w-speed .bar{display:none}}
-
-/* next turn */
-.w-turn{background:linear-gradient(160deg,var(--green),var(--greenDeep));color:var(--turnText);padding:min(9cqh,18px) min(6cqw,20px);display:flex;flex-direction:column;justify-content:space-between}
-.t-night .w-turn,.t-day .w-turn{}
-.t-night .w-turn{background:#000;color:#3DDC84;box-shadow:inset 0 0 0 1px #3ddc8433}
-.w-turn .top{display:flex;align-items:center;gap:5cqw}
-.w-turn .arrow{width:min(46cqh,26cqw);height:min(46cqh,26cqw);flex:none}
-.w-turn .dist{font-family:var(--num);font-weight:700;font-size:min(36cqh,22cqw);line-height:.85}
-.w-turn .dist small{font-size:.45em;font-weight:600;margin-left:2px;opacity:.9}
-.w-turn .road{font:600 max(11px,min(9cqh,16px)) Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-turn .then{font:500 max(10px,min(7cqh,12.5px)) Inter;opacity:.75;display:flex;align-items:center;gap:6px;margin-top:4px}
-.w-turn .then svg{width:15px;height:15px}
-@container (max-height:140px){
-  .w-turn{flex-direction:row;align-items:center;justify-content:flex-start;gap:5cqw}
-  .w-turn .then{display:none}
-  .w-turn .arrow{width:56cqh;height:56cqh}
-  .w-turn .dist{font-size:46cqh}
-  .w-turn .meta{min-width:0}
-}
-@container (min-height:141px){ .w-turn .meta2{display:none} }
-@container (max-height:140px){ .w-turn > .road,.w-turn > .then{display:none} }
-
-/* map */
-.w-map iframe{position:absolute;left:-10%;top:-20%;width:120%;height:140%;border:0;pointer-events:none}
-.w-map.dark iframe{filter:invert(.92) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92)}
-.t-night .w-map.dark iframe{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.6) contrast(.9)}
-.w-map .me{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
-.w-map .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 50%,#0005)}
-.gbadge{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:7px;padding:7px 11px 7px 9px;border-radius:12px;background:#0b0c0fd9;color:#fff;backdrop-filter:blur(10px);font:600 12px Inter}
-.gbadge svg{width:16px;height:16px}
-.recenter{position:absolute;right:12px;bottom:12px;width:50px;height:50px;border-radius:15px;background:#0b0c0fd9;display:grid;place-items:center}
-.recenter svg{width:22px;height:22px}
-@container (max-height:160px){.gbadge{display:none}}
-
-/* eta */
-.w-eta{display:flex;align-items:center;justify-content:space-around;padding:0 4cqw}
-.w-eta .num{font-size:min(44cqh,10cqw)}
-.w-eta .first .num{color:var(--green)}
-.t-night .w-eta .first .num{color:#3DDC84}
-
-/* music */
-.w-music{display:flex;align-items:center;gap:min(4cqw,14px);padding:0 min(3cqw,12px)}
-.art{border-radius:12px;background:linear-gradient(135deg,#7b2ff7,#f107a3 55%,#ffb547);flex:none;width:min(78cqh,84px);height:min(78cqh,84px)}
-.t-night .art{filter:brightness(.45)}
-.w-music .meta{flex:1;min-width:0}
-.w-music .tt{font:700 max(12px,min(15cqh,17px)) Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-music .ar{font:500 max(11px,min(11cqh,13px)) Inter;color:var(--mute);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prog{height:3px;border-radius:2px;background:color-mix(in srgb,var(--text) 12%,transparent);margin-top:10px;overflow:hidden}
-.prog b{display:block;height:100%;width:38%;background:var(--text)}
-.mb{flex:none;width:min(72cqh,64px);height:min(72cqh,76px);border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--hair);display:grid;place-items:center}
-.mb svg{width:24px;height:24px;fill:var(--text)}
-.mb.play{background:var(--text);width:min(76cqh,78px)}
-.mb.play svg{fill:var(--bg)}
-@container (max-height:90px){.w-music .prog{display:none}}
-@container (max-width:300px){.w-music .prev,.w-music .ar{display:none}}
-@container (min-height:200px){
-  .w-music{flex-direction:column;justify-content:center;text-align:center;gap:14px}
-  .w-music .art{width:min(40cqh,140px);height:min(40cqh,140px);border-radius:18px}
-  .w-music .meta{flex:none;width:80%}
-  .w-music .btns{display:flex;gap:12px;justify-content:center}
-  .w-music .mb{width:64px;height:64px}.w-music .mb.play{width:78px}
-}
-.w-music .btns{display:flex;gap:8px}
-
-/* stats */
-.w-stat{display:flex;flex-direction:column;justify-content:center;padding:0 8cqw}
-.w-stat .num{font-size:min(50cqh,32cqw);margin-top:4cqh}
-.w-stat .num small{font-size:.45em;color:var(--mute);margin-left:4px}
-.w-trip{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
-.w-trip > div + div{border-left:1px solid var(--hair)}
-.w-trip .num{font-size:min(38cqh,12cqw)}
-.w-grid4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-.w-grid4 > div{padding:7cqh 7cqw;display:flex;flex-direction:column;justify-content:center}
-.w-grid4 > div:nth-child(1),.w-grid4 > div:nth-child(3){border-right:1px solid var(--hair)}
-.w-grid4 > div:nth-child(1),.w-grid4 > div:nth-child(2){border-bottom:1px solid var(--hair)}
-.w-grid4 .num{font-size:min(19cqh,13cqw);margin-top:3cqh}
-.w-grid4 .num small{font-size:.45em;color:var(--mute)}
-
-/* engine (needs OBD adapter) */
-.w-engine{padding:7cqh 6cqw;display:flex;flex-direction:column;justify-content:space-between}
-.w-engine .head{display:flex;justify-content:space-between;align-items:center}
-.obd{font:600 10px Inter;color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent);padding:3px 7px;border-radius:6px}
-.rpm{display:flex;gap:3px;height:min(16cqh,26px)}
-.rpm i{flex:1;border-radius:3px;background:color-mix(in srgb,var(--text) 9%,transparent)}
-.rpm i.on{background:var(--accent)}.rpm i.on.hot{background:var(--red)}
-.w-engine .vals{display:flex;justify-content:space-between;align-items:flex-end}
-.w-engine .gear{font-size:min(40cqh,28cqw)}
-.w-engine .small .num{font-size:min(18cqh,12cqw);text-align:right}
-@container (max-height:110px){
-  .w-engine{flex-direction:row;align-items:center;gap:14px;padding:0 16px}
-  .w-engine .head{display:none}
-  .w-engine .rpm{flex:1;height:16px}
-  .w-engine .vals{gap:18px;align-items:center}
-  .w-engine .gear{font-size:52cqh}
-  .w-engine .small .num{font-size:30cqh}
-}
-
-/* svg widgets fill the card */
-.w-svg svg{position:absolute;inset:0;width:100%;height:100%}
-
 /* ===================== generate modal ===================== */
 .modal{position:fixed;inset:0;background:#000c;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50}
 .modal.on{display:flex}
@@ -209,21 +74,58 @@ input[type=range]{flex:1;accent-color:#FFB547}
 .box pre{margin-top:16px;background:#0b0c0f;border-radius:12px;padding:14px;font:500 11.5px "JetBrains Mono",monospace;color:#b7bcc5;max-height:180px;overflow:auto;white-space:pre-wrap}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#fff;color:#111;font:600 13px Inter;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:60}
 .toast.on{opacity:1}
+/* ---- build + bike + icon ---- */
+.bikepick{display:flex;gap:8px}
+.bikepick select{flex:1}
+.bikeinfo{font:500 11.5px Inter;color:#8a919c;margin:8px 2px 0;line-height:1.5}
+.bikeinfo b{color:#c9cdd4;font-weight:600}
+.icons{display:flex;gap:10px}
+.icon{all:unset;cursor:pointer;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #ffffff14}
+.icon svg{width:40px;height:40px}
+.icon.on{outline:2px solid #FFB547;outline-offset:2px}
+.weight{margin-top:10px;background:#0b0c0f;border-radius:12px;padding:12px 14px;font:500 12px Inter;color:#8a919c;line-height:1.6}
+.weight b{color:#e9ebef}
+.weight .perm{display:inline-block;margin:4px 6px 0 0;padding:3px 8px;border-radius:7px;background:#1c1f25;color:#c9cdd4;font:600 11px Inter}
+.weight .perm.off{color:#565c66;text-decoration:line-through;background:#141619}
+.approw{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.appicon{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;flex:none}
+.appicon svg{width:48px;height:48px}
+.approw b{display:block;font:700 18px Inter}
+.approw span{font:500 12.5px Inter;color:#8a919c}
+.steps{display:flex;flex-direction:column;gap:10px;margin:16px 0 6px}
+.step{display:flex;align-items:center;gap:12px;font:500 13.5px Inter;color:#565c66}
+.step i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #2a2f37;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px}
+.step.now{color:#e9ebef}.step.now i{box-shadow:inset 0 0 0 2px #FFB547;border-top-color:transparent;animation:spin 1s linear infinite}
+.step.done{color:#c9cdd4}.step.done i{background:#1FA463;box-shadow:none;color:#fff}
+.step.fail{color:#FF5E5B}.step.fail i{background:#FF5E5B;box-shadow:none;color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.buildbox{display:none;margin-top:16px;background:#0b0c0f;border-radius:16px;padding:18px 20px}
+.buildbox.on{display:block}
+.dlbtn{all:unset;cursor:pointer;display:inline-block;margin-top:12px;padding:13px 20px;border-radius:12px;background:#1FA463;color:#fff;font:700 14px Inter}
+.note{font:500 12px Inter;color:#8a919c;margin-top:10px;line-height:1.55}
 </style>
 </head>
 <body>
 
 <aside class="side">
-  <div class="brand"><b>Bike Panel Studio</b><span>DEMO</span></div>
-  <p class="lead">Design the display for your phone. Pick a starting point, choose what goes in each box, style it, then generate it.</p>
+  <div class="brand"><b>Bike Panel Studio</b><span>BETA</span></div>
+  <p class="lead">Design the display for your bike, then build your own Android app. Install it on an old phone and mount it on the handlebar.</p>
 
-  <div class="sec"><h4>1 · Start from</h4><div class="chips" id="presets"></div></div>
+  <div class="sec"><h4>1 · Your bike</h4>
+    <div class="bikepick"><select id="bikeSel"></select></div>
+    <div class="field" style="margin-top:10px"><span class="l">Name</span><input type="text" id="bikeName" maxlength="24" placeholder="Shown on the screen"></div>
+    <div class="bikeinfo" id="bikeInfo"></div>
+  </div>
 
-  <div class="sec"><h4>2 · Layout <i>how the screen is split</i></h4><div class="tpls" id="tpls"></div></div>
+  <div class="sec"><h4>2 · Start from</h4><div class="chips" id="presets"></div></div>
 
-  <div class="sec"><h4>3 · Widgets <i>or tap a box on the phone</i></h4><div id="slots"></div></div>
+  <div class="sec"><h4>3 · Layout <i>how the screen is split</i></h4><div class="tpls" id="tpls"></div></div>
 
-  <div class="sec"><h4>4 · Look</h4>
+  <div class="sec"><h4>4 · Widgets <i>or tap a box on the phone</i></h4><div id="slots"></div>
+    <div class="weight" id="weight"></div>
+  </div>
+
+  <div class="sec"><h4>5 · Look</h4>
     <div class="field"><span class="l">Theme</span><div class="chips" id="themes"></div></div>
     <div class="field"><span class="l">Accent</span><div class="swatches" id="accents"></div></div>
     <div class="field"><span class="l">Numbers</span><div class="chips" id="fonts"></div></div>
@@ -231,350 +133,282 @@ input[type=range]{flex:1;accent-color:#FFB547}
     <div class="field"><span class="l">Map style</span><div class="chips" id="mapstyles"></div></div>
   </div>
 
-  <div class="sec"><h4>5 · Ride</h4>
-    <div class="field"><span class="l">Bike name</span><input type="text" id="bike" maxlength="28" placeholder="e.g. Himalayan 450"></div>
+  <div class="sec"><h4>6 · Ride</h4>
     <div class="field"><span class="l">Units</span><div class="chips" id="units"></div></div>
-    <div class="field"><span class="l">Speed warning</span><input type="range" id="limit" min="30" max="150" step="5"><b id="limitV"></b></div>
+    <div class="field"><span class="l">Warn above</span><input type="range" id="limit" min="30" max="150" step="5"><b id="limitV"></b></div>
     <div class="field"><span class="l">Status bar</span><button class="toggle" id="statusT"></button></div>
     <div class="field"><span class="l">Speed sign</span><button class="toggle" id="signT"></button></div>
   </div>
+
+  <div class="sec"><h4>7 · Your app</h4>
+    <div class="field"><span class="l">App name</span><input type="text" id="appName" maxlength="20" placeholder="Bike Panel"></div>
+    <div class="field"><span class="l">Icon</span><div class="icons" id="icons"></div></div>
+  </div>
 </aside>
-<div class="gen"><button id="genBtn">Generate my display →</button></div>
+<div class="gen"><button id="genBtn">Build my app →</button></div>
 
 <main class="stage" id="stage">
   <div class="hint">Live preview · <b>tap any box</b> to change what it shows</div>
   <div class="phoneWrap" id="phoneWrap"><div class="phone"><div class="screen editing" id="screen"></div></div></div>
-  <div class="legend"><span><i style="background:#FFB547"></i>Demo ride running</span><span>Map: Google Maps</span><span>Engine data needs an OBD adapter (phase 2)</span></div>
+  <div class="legend"><span><i style="background:#FFB547"></i>Demo ride running</span><span>Map and turns: Google Maps</span><span>Engine data needs an OBD adapter (coming)</span></div>
 </main>
 
 <div class="modal" id="modal"><div class="box">
-  <h2 id="mTitle">Your display is ready</h2>
-  <div class="s">This is what the phone on your handlebar will show. Download the settings file and open it in Bike Panel (⋯ → Import display), or share the link.</div>
+  <div class="approw"><div class="appicon" id="mIcon"></div><div><b id="mTitle">Bike Panel</b><span id="mSub"></span></div></div>
   <div class="prev"><div class="phone"><div class="screen" id="final"></div></div></div>
   <div class="acts">
-    <button class="pri" id="dl">Download settings (.json)</button>
+    <button class="pri" id="buildBtn">Build my APK</button>
+    <button id="dl">Download settings</button>
     <button id="copyLink">Copy share link</button>
-    <button id="copyJson">Copy settings</button>
     <span class="sp"></span>
     <button id="closeM">Keep editing</button>
+  </div>
+  <div class="buildbox" id="buildbox">
+    <div style="font:700 15px Inter">Building your app</div>
+    <div class="note" style="margin-top:4px">Usually takes 3 to 5 minutes. You can keep this page open and wait.</div>
+    <div class="steps" id="steps"></div>
+    <div id="buildResult"></div>
   </div>
   <pre id="json"></pre>
 </div></div>
 <div class="toast" id="toast"></div>
 
+<script src="display/display.js"></script>
 <script>
-/* ===================================================================
-   Data: layouts, widgets, presets
-   =================================================================== */
-const TEMPLATES={
-  split:{name:"Map split",cols:"310px 1fr",rows:"168px 1fr 70px",areas:"'a m' 'b m' 'c e'",
-         slots:{a:"Top left",b:"Middle left",c:"Bottom left",m:"Big right",e:"Bottom right"},
-         mini:{cols:"36% 1fr",rows:"1.6fr 2fr 1fr",areas:"'a m' 'b m' 'c e'"}},
-  hero:{name:"Big gauge",cols:"400px 150px 1fr",rows:"1fr 106px",areas:"'a m m' 'b b c'",
-         slots:{a:"Big left",m:"Top right",b:"Bottom left",c:"Bottom right"},
-         mini:{cols:"40% 15% 1fr",rows:"2.6fr 1fr",areas:"'a m m' 'b b c'"}},
-  focus:{name:"Focus",cols:"560px 1fr",rows:"118px 1fr 72px",areas:"'a b' 'a c' 'a d'",
-         slots:{a:"Big left",b:"Top right",c:"Middle right",d:"Bottom right"},
-         mini:{cols:"57% 1fr",rows:"1.2fr 2fr 0.8fr",areas:"'a b' 'a c' 'a d'"}},
-  duo:{name:"Two halves",cols:"1fr 1fr",rows:"1fr 64px",areas:"'a b' 'c c'",
-         slots:{a:"Left half",b:"Right half",c:"Bottom strip"},
-         mini:{cols:"1fr 1fr",rows:"3fr 1fr",areas:"'a b' 'c c'"}},
-};
+/* Where "Build my APK" sends the design. Empty = build server not set up yet. */
+const BUILD_API = "";
 
-// Rider priority shown in the picker: 1 = critical, 4 = rarely needed.
-const WIDGETS={
-  speed:   {name:"Speed: big digits",    tier:1},
-  arc:     {name:"Speed: round gauge",   tier:1},
-  turn:    {name:"Next turn (Google Maps)",tier:1},
-  map:     {name:"Google Map",           tier:2},
-  eta:     {name:"Arrival · time · km left",tier:2},
-  lean:    {name:"Lean angle + speed",   tier:2},
-  music:   {name:"Music",                tier:3},
-  trip:    {name:"Trip · ride time · avg",tier:3},
-  grid4:   {name:"Ride info (4 values)", tier:3},
-  clock:   {name:"Clock",                tier:3},
-  compass: {name:"Heading",              tier:4},
-  odo:     {name:"Odometer",             tier:4},
-  alt:     {name:"Altitude",             tier:4},
-  battery: {name:"Phone battery",        tier:4},
-  engine:  {name:"Engine: RPM · gear (OBD)",tier:2},
-  none:    {name:"Empty",                tier:5},
-};
-const TIER_NAMES={1:"Critical",2:"Glance often",3:"Now and then",4:"Rarely",5:"Other"};
+/* ------------------------------------------------------------------ bikes
+   gaugeMaxKmh sets the speedometer range; gears and redlineRpm (approximate) are for the
+   engine widget once the OBD adapter is supported. */
+const BIKES = [
+  ["Royal Enfield", [["re-hunter-350","Hunter 350",140,5,6100],["re-classic-350","Classic 350",140,5,6100],["re-bullet-350","Bullet 350",140,5,6100],
+    ["re-meteor-350","Meteor 350",140,5,6100],["re-himalayan-450","Himalayan 450",180,6,8000],["re-guerrilla-450","Guerrilla 450",180,6,8000],
+    ["re-interceptor-650","Interceptor 650",180,6,7250],["re-gt-650","Continental GT 650",180,6,7250],["re-super-meteor-650","Super Meteor 650",180,6,7250]]],
+  ["Bajaj", [["bajaj-pulsar-150","Pulsar 150",140,5,9500],["bajaj-pulsar-n160","Pulsar N160",140,5,9750],["bajaj-pulsar-ns200","Pulsar NS200",160,6,9750],
+    ["bajaj-pulsar-rs200","Pulsar RS200",160,6,10000],["bajaj-dominar-250","Dominar 250",160,6,10000],["bajaj-dominar-400","Dominar 400",180,6,8800]]],
+  ["KTM", [["ktm-duke-200","200 Duke",160,6,10500],["ktm-duke-250","250 Duke",160,6,10500],["ktm-duke-390","390 Duke",180,6,10000],
+    ["ktm-rc-390","RC 390",180,6,10500],["ktm-adventure-390","390 Adventure",180,6,9500]]],
+  ["Other", [["other","Other bike",160,5,9000]]],
+];
+const BIKE = {};
+BIKES.forEach(([make, list]) => list.forEach(([id, model, g, gears, red]) => BIKE[id] = {id, make, model, gaugeMaxKmh:g, gears, redlineRpm:red}));
 
-const PRESETS={
-  Navigate:{tpl:"split",slots:{a:"turn",b:"speed",c:"eta",m:"map",e:"music"},theme:"dark",status:false},
-  Cruise:  {tpl:"hero", slots:{a:"arc",m:"map",b:"music",c:"trip"},theme:"dark",status:true},
-  Twisties:{tpl:"focus",slots:{a:"lean",b:"turn",c:"grid4",d:"music"},theme:"oled",status:false},
-  Night:   {tpl:"duo",  slots:{a:"speed",b:"turn",c:"eta"},theme:"night",status:false},
+const PRESETS = {
+  Navigate:{layout:"split",widgets:{a:"turn",b:"speed",c:"eta",m:"map",e:"music"},theme:"dark",statusBar:false},
+  Cruise:  {layout:"hero", widgets:{a:"arc",m:"map",b:"music",c:"trip"},theme:"dark",statusBar:true},
+  Twisties:{layout:"focus",widgets:{a:"lean",b:"turn",c:"grid4",d:"music"},theme:"oled",statusBar:false},
+  Night:   {layout:"duo",  widgets:{a:"speed",b:"turn",c:"eta"},theme:"night",statusBar:false},
 };
 const THEMES={dark:"Dark",oled:"Black",day:"Daylight",night:"Night"};
 const ACCENTS=["#FFB547","#4FC3F7","#9BE15D","#FF5E5B","#C9A7FF","#F4F5F7"];
-const FONTS={cond:['Condensed','"Barlow Condensed","Arial Narrow",sans-serif'],round:['Rounded','Nunito,sans-serif'],mono:['Mono','"JetBrains Mono",monospace']};
-
-let cfg=Object.assign({
-  tpl:"split",slots:{},theme:"dark",accent:"#FFB547",font:"cond",radius:22,map:"dark",
-  bike:"",units:"kmh",limit:60,status:false,sign:true
-},structuredClone(PRESETS.Navigate));
-let focusSlot=null;
-
-/* restore from share link or last session */
-try{
-  const h=location.hash.slice(1);
-  if(h) Object.assign(cfg,JSON.parse(decodeURIComponent(escape(atob(h)))));
-  else if(localStorage.bpStudio) Object.assign(cfg,JSON.parse(localStorage.bpStudio));
-}catch(e){}
-
-/* ===================================================================
-   Widget markup
-   =================================================================== */
-const ARROWS={
-  right:'<path d="M18 56V30a8 8 0 0 1 8-8h16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 10l14 12-14 12z" fill="currentColor"/>',
-  left:'<path d="M46 56V30a8 8 0 0 0-8-8H22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 10 12 22l14 12z" fill="currentColor"/>',
-  straight:'<path d="M32 58V20" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M18 24 32 6l14 18z" fill="currentColor"/>',
-  slight:'<path d="M22 58V40l18-18" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 12h20v20z" fill="currentColor"/>'
+const ICONS={
+  gauge:'<path d="M14 34a18 18 0 1 1 36 0" fill="none" stroke="FG" stroke-width="5" stroke-linecap="round"/><path d="M32 34l10-12" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="34" r="4" fill="#fff"/>',
+  road:'<path d="M24 54 30 12M40 54 34 12" stroke="FG" stroke-width="5" stroke-linecap="round"/><path d="M32 18v6M32 30v6M32 42v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  arrow:'<path d="M20 50V32a8 8 0 0 1 8-8h14" fill="none" stroke="FG" stroke-width="6" stroke-linecap="round"/><path d="M38 14l12 10-12 10z" fill="#fff"/>',
+  bolt:'<path d="M36 8 18 36h12l-4 20 20-30H34z" fill="FG"/>',
 };
-const GPIN='<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
-const I_PREV='<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg>';
-const I_NEXT='<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg>';
-const I_PAUSE='<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const iconSvg = (style, accent, bg) => `<svg viewBox="0 0 64 64" style="background:${bg};border-radius:16px">${ICONS[style].replaceAll("FG",accent)}</svg>`;
 
-const P=(cx,cy,r,a)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
-function arcPath(cx,cy,r,a0,a1){const[x0,y0]=P(cx,cy,r,a0),[x1,y1]=P(cx,cy,r,a1);return`M${x0} ${y0}A${r} ${r} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>a0?1:0} ${x1} ${y1}`}
-const unitLabel=()=>cfg.units==="mph"?"mph":"km/h";
-const toU=v=>cfg.units==="mph"?v*0.621371:v;
+let cfg = Object.assign({
+  version:1, appName:"", icon:"gauge", bikeId:"re-himalayan-450", bikeName:"",
+  layout:"split", widgets:{}, theme:"dark", accent:"#FFB547", numberFont:"cond", cornerRadius:22, mapStyle:"dark",
+  units:"kmh", speedWarningKmh:60, statusBar:false, speedSign:true
+}, structuredClone(PRESETS.Navigate));
+let focusSlot = null;
+try {
+  const h = location.hash.slice(1);
+  if (h) Object.assign(cfg, JSON.parse(decodeURIComponent(escape(atob(h)))));
+  else if (localStorage.bpStudio2) Object.assign(cfg, JSON.parse(localStorage.bpStudio2));
+} catch (e) {}
 
-function widget(id){
-  switch(id){
-  case "speed": return `<div class="card w-speed"><div class="row"><div class="num" data-speed>0</div>
-      <div class="sinfo"><div class="lbl" data-unit>${unitLabel()}</div>${cfg.sign?`<div class="limit" data-limitsign>${Math.round(toU(cfg.limit))}</div>`:""}</div></div>
-      <div class="bar"><b data-speedbar></b></div></div>`;
-  case "arc":{
-    const max=cfg.units==="mph"?100:160, ticks=[];
-    for(let v=0;v<=max;v+=max/8){const[x,y]=P(200,150,96,140+260*v/max);ticks.push(`<text x="${x}" y="${y+4}" fill="var(--faint)" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">${v}</text>`)}
-    return `<div class="card w-svg"><svg viewBox="0 0 400 276" data-max="${max}">
-      <path d="${arcPath(200,150,118,140,400)}" stroke="var(--hair)" stroke-width="10" fill="none" stroke-linecap="round" style="stroke:color-mix(in srgb,var(--text) 8%,transparent)"/>
-      <path class="arcP" stroke="var(--accent)" stroke-width="10" fill="none" stroke-linecap="round"/>
-      ${ticks.join("")}
-      <text data-speed x="200" y="182" fill="var(--text)" font-size="112" font-weight="600" text-anchor="middle" style="font-family:var(--num)">0</text>
-      <text x="200" y="210" fill="var(--mute)" font-size="11" font-weight="600" letter-spacing="1.5" text-anchor="middle" font-family="Inter">${unitLabel().toUpperCase()}</text>
-    </svg></div>`;}
-  case "turn": return `<div class="card w-turn">
-      <div class="top"><svg class="arrow" viewBox="0 0 64 64" data-turn></svg>
-        <div class="meta"><div class="dist" data-dist>350<small>m</small></div><div class="road meta2" data-road></div></div></div>
-      <div class="road" data-road></div>
-      <div class="then">Then <svg viewBox="0 0 64 64" data-then></svg><span data-thenroad></span></div></div>`;
-  case "map": return `<div class="card w-map ${cfg.map}">
-      <iframe loading="eager" src="https://maps.google.com/maps?q=18.5308,73.8475&z=16&output=embed"></iframe>
-      <div class="vig"></div>
-      <svg class="me" viewBox="0 0 46 46"><circle cx="23" cy="23" r="22" fill="#4285F433"/><circle cx="23" cy="23" r="12" fill="#4285F4" stroke="#fff" stroke-width="3"/><path d="M23 4 30 15H16z" fill="#4285F4"/></svg>
-      <div class="gbadge">${GPIN}Google Maps</div>
-      <div class="recenter"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="var(--accent)"/></svg></div></div>`;
-  case "eta": return `<div class="card w-eta">
-      <div class="first"><div class="num" data-eta>17:58</div><div class="lbl">Arrive</div></div>
-      <div><div class="num"><span data-left>14</span> min</div><div class="lbl">Left</div></div>
-      <div><div class="num" data-kmleft>6.8</div><div class="lbl">${cfg.units==="mph"?"mi":"km"} left</div></div></div>`;
-  case "lean":{
-    const cx=280,cy=330,LA=(d,r)=>P(cx,cy,r,-90+d),ticks=[];
-    [-60,-45,-30,-15,0,15,30,45,60].forEach(d=>{const[x1,y1]=LA(d,232),[x2,y2]=LA(d,222),[tx,ty]=LA(d,206);
-      ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--faint)" stroke-width="2"/><text x="${tx}" y="${ty+4}" fill="var(--faint)" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">${Math.abs(d)}°</text>`)});
-    return `<div class="card w-svg"><svg viewBox="0 0 560 432">
-      <path d="${arcPath(cx,cy,250,-150,-30)}" stroke-width="14" fill="none" stroke-linecap="round" style="stroke:color-mix(in srgb,var(--text) 8%,transparent)"/>
-      ${ticks.join("")}
-      <path class="leanP" stroke="var(--accent)" stroke-width="14" fill="none" stroke-linecap="round"/>
-      <line class="mL" stroke="var(--text)" stroke-width="3"/><line class="mR" stroke="var(--text)" stroke-width="3"/>
-      <text x="280" y="24" fill="var(--mute)" font-size="10.5" font-family="Inter" font-weight="600" letter-spacing="1.5" text-anchor="middle">LEAN</text>
-      <text class="leanT" x="280" y="58" fill="var(--text)" font-size="34" font-weight="600" text-anchor="middle" style="font-family:var(--num)">0°</text>
-      <text data-speed x="280" y="268" fill="var(--text)" font-size="132" font-weight="600" text-anchor="middle" style="font-family:var(--num)">0</text>
-      <text x="280" y="296" fill="var(--mute)" font-size="11" font-family="Inter" font-weight="600" letter-spacing="1.5" text-anchor="middle">${unitLabel().toUpperCase()}</text>
-      <text x="28" y="372" fill="var(--mute)" font-size="10.5" font-family="Inter" font-weight="600" letter-spacing="1.5">MAX LEFT</text>
-      <text class="maxL" x="28" y="412" fill="var(--text)" font-size="40" font-weight="600" style="font-family:var(--num)">0°</text>
-      <text x="532" y="372" fill="var(--mute)" font-size="10.5" font-family="Inter" font-weight="600" letter-spacing="1.5" text-anchor="end">MAX RIGHT</text>
-      <text class="maxR" x="532" y="412" fill="var(--text)" font-size="40" font-weight="600" text-anchor="end" style="font-family:var(--num)">0°</text>
-    </svg></div>`;}
-  case "music": return `<div class="card w-music"><div class="art"></div>
-      <div class="meta"><div class="tt">Kun Faya Kun</div><div class="ar">A.R. Rahman · Spotify</div><div class="prog"><b></b></div></div>
-      <div class="btns"><div class="mb prev">${I_PREV}</div><div class="mb play">${I_PAUSE}</div><div class="mb">${I_NEXT}</div></div></div>`;
-  case "trip": return `<div class="card w-trip">
-      <div><div class="num" data-trip>12.4</div><div class="lbl">Trip ${cfg.units==="mph"?"mi":"km"}</div></div>
-      <div><div class="num" data-ride>0:23</div><div class="lbl">Ride</div></div>
-      <div><div class="num" data-avg>38</div><div class="lbl">Avg</div></div></div>`;
-  case "grid4": return `<div class="card w-grid4">
-      <div><div class="lbl">Top speed</div><div class="num" data-top>94</div></div>
-      <div><div class="lbl">Trip ${cfg.units==="mph"?"mi":"km"}</div><div class="num" data-trip>12.4</div></div>
-      <div><div class="lbl">Altitude</div><div class="num">562<small> m</small></div></div>
-      <div><div class="lbl">Time</div><div class="num" data-clock>17:44</div></div></div>`;
-  case "clock":   return stat("Time",'<span data-clock>17:44</span>');
-  case "compass": return stat("Heading",'<span data-heading>NE</span>');
-  case "odo":     return stat("Odometer",'<span data-odo>4127</span><small>'+(cfg.units==="mph"?"mi":"km")+'</small>');
-  case "alt":     return stat("Altitude",'562<small>m</small>');
-  case "battery": return stat("Phone battery",'86<small>%</small>');
-  case "engine": return `<div class="card w-engine">
-      <div class="head"><div class="lbl">RPM</div><span class="obd">OBD adapter</span></div>
-      <div class="rpm" data-rpm>${'<i></i>'.repeat(16)}</div>
-      <div class="vals"><div><div class="lbl">Gear</div><div class="num gear" data-gear>3</div></div>
-        <div class="small"><div class="lbl">Coolant</div><div class="num">88°C</div></div></div></div>`;
-  default: return `<div class="card empty">Empty</div>`;
-  }
+/** The config the display engine and the APK both read. */
+function full() {
+  const b = BIKE[cfg.bikeId] || BIKE.other;
+  return Object.assign({}, cfg, {
+    app: "bike-panel",
+    appName: (cfg.appName || "").trim() || "Bike Panel",
+    bike: {id:b.id, make:b.make, model:b.model, name:(cfg.bikeName || "").trim() || (b.id === "other" ? "" : b.model),
+           gaugeMaxKmh:b.gaugeMaxKmh, gears:b.gears, redlineRpm:b.redlineRpm},
+  });
 }
-const stat=(l,v)=>`<div class="card w-stat"><div class="lbl">${l}</div><div class="num">${v}</div></div>`;
 
-/* ===================================================================
-   Render the display into a .screen element
-   =================================================================== */
-function renderScreen(el,editing){
-  const T=TEMPLATES[cfg.tpl];
-  el.className="screen t-"+cfg.theme+(editing?" editing":"");
-  el.style.setProperty("--accent",cfg.accent);
-  el.style.setProperty("--num",FONTS[cfg.font][1]);
-  el.style.setProperty("--r",cfg.radius+"px");
-  const st=cfg.status?`<div class="st"><span data-clock>17:44</span><span class="c">${esc(cfg.bike)}</span>
-     <span class="gps"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2"/></svg> GPS</span>
-     <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="12" height="6" fill="currentColor" stroke="none"/><path d="M22 10v4"/></svg> 86%</span></div>`:"";
-  const slots=Object.keys(T.slots).map(k=>`<div class="slot${editing&&focusSlot===k?" focus":""}" data-slot="${k}" data-tag="${k.toUpperCase()}" style="grid-area:${k}">${widget(cfg.slots[k]||"none")}</div>`).join("");
-  el.innerHTML=st+`<div class="grid" style="grid-template-columns:${T.cols};grid-template-rows:${T.rows};grid-template-areas:${T.areas}">${slots}</div>`;
-  if(editing) el.querySelectorAll(".slot").forEach(s=>s.onclick=()=>{focusSlot=s.dataset.slot;buildSlots();render();
-    const sel=document.querySelector(`#slots select[data-k="${focusSlot}"]`);sel&&sel.focus()});
+/* ------------------------------------------------------------------ controls */
+const $ = id => document.getElementById(id);
+const unitLabel = () => cfg.units === "mph" ? "mph" : "km/h";
+const toU = v => cfg.units === "mph" ? v * 0.621371 : v;
+function chips(host, items, cur, onPick) {
+  host.innerHTML = "";
+  Object.entries(items).forEach(([k, v]) => { const b = document.createElement("button"); b.className = "chip" + (k === cur ? " on" : ""); b.textContent = Array.isArray(v) ? v[0] : v; b.onclick = () => onPick(k); host.appendChild(b); });
 }
-const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function buildBike() {
+  $("bikeSel").innerHTML = BIKES.map(([make, list]) => `<optgroup label="${make}">${list.map(([id, model]) => `<option value="${id}" ${id === cfg.bikeId ? "selected" : ""}>${make === "Other" ? model : make + " " + model}</option>`).join("")}</optgroup>`).join("");
+  $("bikeName").value = cfg.bikeName;
+  const b = BIKE[cfg.bikeId] || BIKE.other;
+  $("bikeInfo").innerHTML = `Speedometer up to <b>${Math.round(toU(b.gaugeMaxKmh))} ${unitLabel()}</b> · <b>${b.gears}</b> gears · redline ~<b>${b.redlineRpm.toLocaleString()}</b> rpm (for the engine widget)`;
+}
+$("bikeSel").onchange = e => { cfg.bikeId = e.target.value; buildBike(); render(); };
+$("bikeName").oninput = e => { cfg.bikeName = e.target.value; render(); };
 
-/* ===================================================================
-   Controls
-   =================================================================== */
-const $=id=>document.getElementById(id);
-function chips(host,items,cur,onPick){
-  host.innerHTML="";Object.entries(items).forEach(([k,v])=>{const b=document.createElement("button");b.className="chip"+(k===cur?" on":"");b.textContent=Array.isArray(v)?v[0]:v;b.onclick=()=>onPick(k);host.appendChild(b)});
+function buildPresets() {
+  const host = $("presets"); host.innerHTML = "";
+  Object.keys(PRESETS).forEach(n => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n;
+    b.onclick = () => { Object.assign(cfg, structuredClone(PRESETS[n])); focusSlot = null; buildAll(); }; host.appendChild(b); });
 }
-function buildPresets(){
-  const host=$("presets");host.innerHTML="";
-  Object.keys(PRESETS).forEach(n=>{const b=document.createElement("button");b.className="chip";b.textContent=n;
-    b.onclick=()=>{Object.assign(cfg,structuredClone(PRESETS[n]));focusSlot=null;buildAll()};host.appendChild(b)});
+function buildTpls() {
+  const host = $("tpls"); host.innerHTML = "";
+  Object.entries(BP.TEMPLATES).forEach(([k, T]) => {
+    const b = document.createElement("button"); b.className = "tpl" + (k === cfg.layout ? " on" : "");
+    b.innerHTML = `<div class="mini" style="grid-template-columns:${T.mini.cols};grid-template-rows:${T.mini.rows};grid-template-areas:${T.mini.areas}">
+      ${Object.keys(T.slots).map(s => `<div class="${s === "m" ? "m" : ""}" style="grid-area:${s}">${s.toUpperCase()}</div>`).join("")}</div><small>${T.name}</small>`;
+    b.onclick = () => {
+      const old = Object.keys(BP.TEMPLATES[cfg.layout].slots).map(s => cfg.widgets[s]);
+      cfg.layout = k; const ns = {}; Object.keys(T.slots).forEach((s, i) => ns[s] = cfg.widgets[s] || old[i] || "none"); cfg.widgets = ns; focusSlot = null; buildAll(); };
+    host.appendChild(b);
+  });
 }
-function buildTpls(){
-  const host=$("tpls");host.innerHTML="";
-  Object.entries(TEMPLATES).forEach(([k,T])=>{
-    const b=document.createElement("button");b.className="tpl"+(k===cfg.tpl?" on":"");
-    b.innerHTML=`<div class="mini" style="grid-template-columns:${T.mini.cols};grid-template-rows:${T.mini.rows};grid-template-areas:${T.mini.areas}">
-      ${Object.keys(T.slots).map(s=>`<div class="${s==="m"?"m":""}" style="grid-area:${s}">${s.toUpperCase()}</div>`).join("")}</div><small>${T.name}</small>`;
-    b.onclick=()=>{
-      // keep widgets that still fit: map them across by slot order
-      const old=Object.values(TEMPLATES[cfg.tpl].slots).length?Object.keys(TEMPLATES[cfg.tpl].slots).map(s=>cfg.slots[s]):[];
-      cfg.tpl=k;const ns={};Object.keys(T.slots).forEach((s,i)=>ns[s]=cfg.slots[s]||old[i]||"none");cfg.slots=ns;focusSlot=null;buildAll()};
-    host.appendChild(b)});
+function buildSlots() {
+  const T = BP.TEMPLATES[cfg.layout], host = $("slots"); host.innerHTML = "";
+  const groups = {}; Object.entries(BP.WIDGETS).forEach(([id, w]) => (groups[w.tier] = groups[w.tier] || []).push([id, w]));
+  Object.entries(T.slots).forEach(([k, label]) => {
+    const row = document.createElement("div"); row.className = "slotrow" + (focusSlot === k ? " focus" : "");
+    row.innerHTML = `<span class="tag">${k.toUpperCase()}</span><label>${label}</label>
+      <select data-k="${k}">${Object.entries(groups).map(([t, list]) => `<optgroup label="${BP.TIER_NAMES[t]}">${list.map(([id, w]) => `<option value="${id}" ${cfg.widgets[k] === id ? "selected" : ""}>${w.name}</option>`).join("")}</optgroup>`).join("")}</select>`;
+    const sel = row.querySelector("select");
+    sel.onchange = e => { cfg.widgets[k] = e.target.value; focusSlot = k; render(); buildWeight(); };
+    sel.onfocus = () => { if (focusSlot !== k) { focusSlot = k; document.querySelectorAll(".slotrow").forEach(r => r.classList.toggle("focus", r === row)); render(); } };
+    host.appendChild(row);
+  });
+  buildWeight();
 }
-function buildSlots(){
-  const T=TEMPLATES[cfg.tpl],host=$("slots");host.innerHTML="";
-  Object.entries(T.slots).forEach(([k,label])=>{
-    const row=document.createElement("div");row.className="slotrow"+(focusSlot===k?" focus":"");
-    const groups={};Object.entries(WIDGETS).forEach(([id,w])=>(groups[w.tier]=groups[w.tier]||[]).push([id,w]));
-    row.innerHTML=`<span class="tag">${k.toUpperCase()}</span><label>${label}</label>
-      <select data-k="${k}">${Object.entries(groups).map(([t,list])=>`<optgroup label="${TIER_NAMES[t]}">${list.map(([id,w])=>`<option value="${id}" ${cfg.slots[k]===id?"selected":""}>${w.name}</option>`).join("")}</optgroup>`).join("")}</select>`;
-    row.querySelector("select").onchange=e=>{cfg.slots[k]=e.target.value;focusSlot=k;render()};
-    row.querySelector("select").onfocus=()=>{if(focusSlot!==k){focusSlot=k;document.querySelectorAll(".slotrow").forEach(r=>r.classList.toggle("focus",r===row));render()}};
-    host.appendChild(row)});
+/* What this design asks of the phone: the APK only includes these. */
+const NEED_LABEL = {gps:"Location (GPS)", nav:"Google Maps turns", media:"Music controls", motion:"Motion sensors", internet:"Internet (map)", obd:"Bluetooth (OBD)"};
+function buildWeight() {
+  const n = new Set(BP.needs(full()));
+  $("weight").innerHTML = `<b>Your app only includes what you picked.</b> It's about <b>${n.has("obd") ? 260 : 220} KB</b>, with no map library bundled.<br>` +
+    Object.entries(NEED_LABEL).map(([k, l]) => `<span class="perm ${n.has(k) ? "" : "off"}">${l}</span>`).join("");
 }
-function buildLook(){
-  chips($("themes"),THEMES,cfg.theme,k=>{cfg.theme=k;buildLook();render()});
-  $("accents").innerHTML="";ACCENTS.forEach(c=>{const b=document.createElement("button");b.className="sw"+(c===cfg.accent?" on":"");b.style.background=c;b.onclick=()=>{cfg.accent=c;buildLook();render()};$("accents").appendChild(b)});
-  chips($("fonts"),FONTS,cfg.font,k=>{cfg.font=k;buildLook();render()});
-  chips($("mapstyles"),{dark:"Dark",light:"Standard"},cfg.map,k=>{cfg.map=k;buildLook();render()});
-  chips($("units"),{kmh:"km/h",mph:"mph"},cfg.units,k=>{cfg.units=k;buildLook();render()});
-  $("radius").value=cfg.radius;$("radiusV").textContent=cfg.radius+" px";
-  $("limit").value=cfg.limit;$("limitV").textContent=Math.round(toU(cfg.limit))+" "+unitLabel();
-  $("bike").value=cfg.bike;
-  $("statusT").classList.toggle("on",cfg.status);$("signT").classList.toggle("on",cfg.sign);
+function buildLook() {
+  chips($("themes"), THEMES, cfg.theme, k => { cfg.theme = k; buildLook(); render(); });
+  $("accents").innerHTML = ""; ACCENTS.forEach(c => { const b = document.createElement("button"); b.className = "sw" + (c === cfg.accent ? " on" : ""); b.style.background = c; b.onclick = () => { cfg.accent = c; buildLook(); render(); }; $("accents").appendChild(b); });
+  chips($("fonts"), BP.FONTS, cfg.numberFont, k => { cfg.numberFont = k; buildLook(); render(); });
+  chips($("mapstyles"), {dark:"Dark", light:"Standard"}, cfg.mapStyle, k => { cfg.mapStyle = k; buildLook(); render(); });
+  chips($("units"), {kmh:"km/h", mph:"mph"}, cfg.units, k => { cfg.units = k; buildLook(); buildBike(); render(); });
+  $("radius").value = cfg.cornerRadius; $("radiusV").textContent = cfg.cornerRadius + " px";
+  $("limit").value = cfg.speedWarningKmh; $("limitV").textContent = Math.round(toU(cfg.speedWarningKmh)) + " " + unitLabel();
+  $("statusT").classList.toggle("on", cfg.statusBar); $("signT").classList.toggle("on", cfg.speedSign);
+  $("appName").value = cfg.appName;
+  $("icons").innerHTML = ""; Object.keys(ICONS).forEach(k => { const b = document.createElement("button"); b.className = "icon" + (k === cfg.icon ? " on" : ""); b.innerHTML = iconSvg(k, cfg.accent, "#111317"); b.onclick = () => { cfg.icon = k; buildLook(); }; $("icons").appendChild(b); });
 }
-$("radius").oninput=e=>{cfg.radius=+e.target.value;$("radiusV").textContent=cfg.radius+" px";render()};
-$("limit").oninput=e=>{cfg.limit=+e.target.value;$("limitV").textContent=Math.round(toU(cfg.limit))+" "+unitLabel();render()};
-$("bike").oninput=e=>{cfg.bike=e.target.value;if(!cfg.status){cfg.status=true;buildLook()}render()};
-$("statusT").onclick=()=>{cfg.status=!cfg.status;buildLook();render()};
-$("signT").onclick=()=>{cfg.sign=!cfg.sign;buildLook();render()};
+$("radius").oninput = e => { cfg.cornerRadius = +e.target.value; $("radiusV").textContent = cfg.cornerRadius + " px"; render(); };
+$("limit").oninput = e => { cfg.speedWarningKmh = +e.target.value; $("limitV").textContent = Math.round(toU(cfg.speedWarningKmh)) + " " + unitLabel(); render(); };
+$("statusT").onclick = () => { cfg.statusBar = !cfg.statusBar; buildLook(); render(); buildWeight(); };
+$("signT").onclick = () => { cfg.speedSign = !cfg.speedSign; buildLook(); render(); };
+$("appName").oninput = e => { cfg.appName = e.target.value; save(); };
 
-let renderQueued=false;
-function render(){ if(renderQueued) return; renderQueued=true;
-  requestAnimationFrame(()=>{renderQueued=false;renderScreen($("screen"),true);localStorage.bpStudio=JSON.stringify(cfg);tick(true)})}
-function buildAll(){buildTpls();buildSlots();buildLook();render()}
+const save = () => localStorage.bpStudio2 = JSON.stringify(cfg);
+let queued = false;
+function render() {
+  if (queued) return; queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    BP.render($("screen"), full(), {editing:true, focus:focusSlot});
+    $("screen").querySelectorAll(".slot").forEach(s => s.onclick = () => {
+      focusSlot = s.dataset.slot; buildSlots(); render();
+      const sel = document.querySelector(`#slots select[data-k="${focusSlot}"]`); sel && sel.focus();
+    });
+    save();
+  });
+}
+function buildAll() { buildBike(); buildTpls(); buildSlots(); buildLook(); render(); }
+function fit() { const s = $("stage"), w = s.clientWidth - 60, h = s.clientHeight - 140; $("phoneWrap").style.transform = `scale(${Math.min(1, w / 1020, h / 476)})`; }
+addEventListener("resize", fit);
 
-/* fit the phone to the stage */
-function fit(){const s=$("stage"),w=s.clientWidth-60,h=s.clientHeight-140;$("phoneWrap").style.transform=`scale(${Math.min(1,w/1020,h/476)})`}
-addEventListener("resize",fit);
-
-/* ===================================================================
-   Generate
-   =================================================================== */
-const exportCfg=()=>({app:"bike-panel",version:1,layout:cfg.tpl,widgets:cfg.slots,theme:cfg.theme,accent:cfg.accent,numberFont:cfg.font,
-  cornerRadius:cfg.radius,mapStyle:cfg.map,bikeName:cfg.bike,units:cfg.units,speedWarningKmh:cfg.limit,statusBar:cfg.status,speedSign:cfg.sign});
-function shareLink(){return location.href.split("#")[0]+"#"+btoa(unescape(encodeURIComponent(JSON.stringify(cfg))))}
-$("genBtn").onclick=()=>{
-  renderScreen($("final"),false);
-  $("mTitle").textContent=cfg.bike?`${cfg.bike}: your display is ready`:"Your display is ready";
-  $("json").textContent=JSON.stringify(exportCfg(),null,2);
-  $("modal").classList.add("on");tick(true);
+/* ------------------------------------------------------------------ build modal */
+const exportCfg = () => { const f = full(); delete f.bikeId; delete f.bikeName; return f; };
+const shareLink = () => location.href.split("#")[0] + "#" + btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+$("genBtn").onclick = () => {
+  const f = full();
+  BP.render($("final"), f, {});
+  $("mIcon").innerHTML = iconSvg(cfg.icon, cfg.accent, "#111317");
+  $("mTitle").textContent = f.appName;
+  $("mSub").textContent = [f.bike.make !== "Other" ? f.bike.make + " " + f.bike.model : "", BP.needs(f).length + " phone features", "Android 8+"].filter(Boolean).join(" · ");
+  $("json").textContent = JSON.stringify(exportCfg(), null, 2);
+  $("buildbox").classList.remove("on"); $("buildBtn").style.display = "";
+  $("modal").classList.add("on");
 };
-$("closeM").onclick=()=>{$("modal").classList.remove("on");$("final").innerHTML=""};
-$("modal").onclick=e=>{if(e.target.id==="modal")$("closeM").onclick()};
-$("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(exportCfg(),null,2)],{type:"application/json"}));
-  a.download=(cfg.bike||"my-bike").toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-display.json";a.click();toast("Settings downloaded")};
-$("copyJson").onclick=()=>navigator.clipboard.writeText(JSON.stringify(exportCfg(),null,2)).then(()=>toast("Settings copied"));
-$("copyLink").onclick=()=>navigator.clipboard.writeText(shareLink()).then(()=>toast("Link copied: it opens this exact design"));
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)}
+$("closeM").onclick = () => { $("modal").classList.remove("on"); $("final").innerHTML = ""; BP.render($("screen"), full(), {editing:true, focus:focusSlot}); render(); };
+$("modal").onclick = e => { if (e.target.id === "modal") $("closeM").onclick(); };
+$("dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(exportCfg(), null, 2)], {type:"application/json"}));
+  a.download = (full().appName).toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-settings.json"; a.click(); toast("Settings downloaded"); };
+$("copyLink").onclick = () => navigator.clipboard.writeText(shareLink()).then(() => toast("Link copied: it opens this exact design"));
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
 
-/* ===================================================================
-   Demo ride: drives every widget on screen
-   =================================================================== */
-const ROUTE=[["right","Turn right onto FC Road"],["left","Turn left onto Jangli Maharaj Rd"],["straight","Continue on Ganeshkhind Rd"],["slight","Keep right towards University Rd"]];
-const DIRS=["N","NE","E","SE","S","SW","W","NW"];
-let t=0,maxL=0,maxR=0,trip=12.4,dist=350,step=0,kmLeft=6.8,topSpd=94,odo=4127.3,heading=40,lastTurn=-1;
-const all=s=>document.querySelectorAll(s);
-const put=(s,v)=>all(s).forEach(e=>{if(e.innerHTML!==String(v))e.innerHTML=v});
-function tick(force){
-  if(!force){t+=.1;}
-  const kmh=Math.max(0,48+22*Math.sin(t/8)+6*Math.sin(t/2.1));
-  const turnRate=16*Math.sin(t/5), ms=kmh/3.6;
-  const lv=Math.atan(ms*(turnRate*Math.PI/180)/9.81)*180/Math.PI;
-  if(!force){
-    if(lv<0)maxL=Math.max(maxL,-lv);else maxR=Math.max(maxR,lv);
-    trip+=ms*.1/1000;odo+=ms*.1/1000;kmLeft=Math.max(.1,kmLeft-ms*.1/1000);topSpd=Math.max(topSpd,kmh);
-    heading=(heading+turnRate*.1+360)%360;
-    dist-=ms*.1*3;if(dist<=0){dist=320+Math.random()*500;step=(step+1)%ROUTE.length}
+const STEPS = ["Sending your design", "Waiting for a build machine", "Building your app", "Signing and packaging", "Ready to download"];
+function showSteps(active, failed) {
+  $("steps").innerHTML = STEPS.map((s, i) => {
+    const cls = failed && i === active ? "fail" : i < active ? "done" : i === active ? "now" : "";
+    return `<div class="step ${cls}"><i>${cls === "done" ? "✓" : cls === "fail" ? "!" : ""}</i>${s}</div>`;
+  }).join("");
+}
+$("buildBtn").onclick = async () => {
+  $("buildBtn").style.display = "none"; $("buildbox").classList.add("on"); $("buildResult").innerHTML = ""; showSteps(0);
+  if (!BUILD_API) {
+    showSteps(0, true);
+    $("buildResult").innerHTML = `<div class="note">The build server isn't connected yet. Download your settings for now; they'll work once it's live.</div>`;
+    return;
   }
-  const v=Math.round(toU(kmh)),over=kmh>cfg.limit;
-  all("[data-speed]").forEach(e=>{e.textContent=v;e.classList.toggle("over",over)});
-  all("[data-speedbar]").forEach(e=>{e.style.width=Math.min(100,kmh/120*100)+"%";e.style.background=over?"var(--red)":"var(--accent)"});
-  all(".arcP").forEach(e=>{const max=+e.closest("svg").dataset.max;e.setAttribute("d",arcPath(200,150,118,140,140+260*Math.min(toU(kmh),max)/max+.1));e.setAttribute("stroke",over?"var(--red)":"var(--accent)")});
-
-  const dU=cfg.units==="mph"?dist*3.28084:dist;
-  const dTxt=cfg.units==="mph"?(dist>=400?(dist/1609).toFixed(1)+"<small>mi</small>":Math.round(dU/50)*50+"<small>ft</small>")
-                              :(dist>=1000?(dist/1000).toFixed(1)+"<small>km</small>":Math.round(dist/10)*10+"<small>m</small>");
-  put("[data-dist]",dTxt);
-  const[dir,road]=ROUTE[step],[ndir,nroad]=ROUTE[(step+1)%ROUTE.length];
-  all("[data-turn]").forEach(e=>{if(e.dataset.d!==dir){e.innerHTML=ARROWS[dir];e.dataset.d=dir}});
-  all("[data-then]").forEach(e=>{if(e.dataset.d!==ndir){e.innerHTML=ARROWS[ndir];e.dataset.d=ndir}});
-  put("[data-road]",road);put("[data-thenroad]",nroad.replace(/^(Turn \w+ onto|Continue on|Keep right towards) /,""));
-
-  const now=new Date(),mins=Math.max(1,Math.round(kmLeft/.5));
-  put("[data-clock]",now.toTimeString().slice(0,5));put("[data-left]",mins);
-  put("[data-eta]",new Date(now.getTime()+mins*60000).toTimeString().slice(0,5));
-  put("[data-kmleft]",toU(kmLeft).toFixed(1));put("[data-trip]",toU(trip).toFixed(1));put("[data-odo]",Math.floor(toU(odo)));
-  put("[data-top]",Math.round(toU(topSpd)));put("[data-heading]",DIRS[Math.floor((heading+22.5)/45)%8]+` <small>${Math.round(heading)}°</small>`);
-
-  // lean
-  const c=Math.max(-60,Math.min(60,lv)),LA=(d,r)=>P(280,330,r,-90+d);
-  all(".leanP").forEach(e=>e.setAttribute("d",Math.abs(c)<.5?"":arcPath(280,330,250,-90,-90+c)));
-  all(".leanT").forEach(e=>e.textContent=Math.round(Math.abs(lv))+"°"+(lv<-1?" L":lv>1?" R":""));
-  const ml=(cls,deg)=>{const[x1,y1]=LA(deg,264),[x2,y2]=LA(deg,236);all(cls).forEach(e=>{e.setAttribute("x1",x1);e.setAttribute("y1",y1);e.setAttribute("x2",x2);e.setAttribute("y2",y2)})};
-  ml(".mL",-Math.min(maxL,60));ml(".mR",Math.min(maxR,60));
-  all(".maxL").forEach(e=>e.textContent=Math.round(maxL)+"°");all(".maxR").forEach(e=>e.textContent=Math.round(maxR)+"°");
-
-  // engine (simulated until the OBD adapter exists)
-  const gear=Math.min(6,Math.max(1,Math.ceil(kmh/18))),rpm=Math.min(1,(kmh-(gear-1)*18)/22*0.7+0.2);
-  put("[data-gear]",gear);
-  all("[data-rpm]").forEach(e=>[...e.children].forEach((b,i)=>{const on=i/16<rpm;b.className=on?(i>=13?"on hot":"on"):""}));
+  try {
+    const r = await fetch(BUILD_API + "/build", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(exportCfg())});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Couldn't start the build");
+    poll(j.id, Date.now());
+  } catch (e) { showSteps(0, true); $("buildResult").innerHTML = `<div class="note">${BP.esc(e.message)}</div>`; }
+};
+async function poll(id, started) {
+  try {
+    const j = await (await fetch(BUILD_API + "/status/" + id)).json();
+    const stage = {queued:1, in_progress: Date.now() - started > 150000 ? 3 : 2, done:4, failed:-1}[j.state] ?? 1;
+    if (j.state === "done") {
+      showSteps(5);
+      $("buildResult").innerHTML = `<a class="dlbtn" href="${j.url}">Download ${BP.esc(full().appName)}.apk</a>
+        <div class="note">On the phone: open the file, allow "install unknown apps" for your browser when asked, then tap Install.<br>
+        If Play Protect warns about an unknown developer, tap <b>More details → Install anyway</b>. The link works for 7 days.</div>`;
+      return;
+    }
+    if (j.state === "failed") { showSteps(2, true); $("buildResult").innerHTML = `<div class="note">The build failed. Try again in a minute; if it keeps failing, download the settings and send them to us.</div>`; return; }
+    showSteps(stage);
+  } catch (e) { /* network blip: keep polling */ }
+  if (Date.now() - started > 15 * 60000) { showSteps(2, true); $("buildResult").innerHTML = `<div class="note">This is taking unusually long. Try again later.</div>`; return; }
+  setTimeout(() => poll(id, started), 6000);
 }
 
-/* boot */
-buildPresets();buildAll();fit();
-setInterval(()=>tick(false),100);
+/* ------------------------------------------------------------------ demo ride */
+const ROUTE = [["Turn right onto FC Road","Turn left onto Jangli Maharaj Rd"],["Turn left onto Jangli Maharaj Rd","Continue on Ganeshkhind Rd"],
+               ["Continue on Ganeshkhind Rd","Keep right towards University Rd"],["Keep right towards University Rd","Turn right onto FC Road"]];
+let t = 0, maxL = 0, maxR = 0, trip = 12.4, dist = 350, step = 0, kmLeft = 6.8, top_ = 94, odo = 4127.3, heading = 40, rideMs = 23 * 60000;
+function demo() {
+  t += .1;
+  const kmh = Math.max(0, 48 + 22 * Math.sin(t / 8) + 6 * Math.sin(t / 2.1));
+  const turnRate = 16 * Math.sin(t / 5), ms = kmh / 3.6;
+  const lean = Math.atan(ms * (turnRate * Math.PI / 180) / 9.81) * 180 / Math.PI;
+  if (lean < 0) maxL = Math.max(maxL, -lean); else maxR = Math.max(maxR, lean);
+  trip += ms * .1 / 1000; odo += ms * .1 / 1000; kmLeft = Math.max(.1, kmLeft - ms * .1 / 1000); top_ = Math.max(top_, kmh); rideMs += 100;
+  heading = (heading + turnRate * .1 + 360) % 360;
+  dist -= ms * .1 * 3; if (dist <= 0) { dist = 320 + Math.random() * 500; step = (step + 1) % ROUTE.length; }
+  const mph = cfg.units === "mph", mins = Math.max(1, Math.round(kmLeft / .5));
+  const d = mph ? (dist >= 400 ? (dist / 1609).toFixed(1) + " mi" : Math.round(dist * 3.28 / 50) * 50 + " ft") : (dist >= 1000 ? (dist / 1000).toFixed(1) + " km" : Math.round(dist / 10) * 10 + " m");
+  const gear = Math.min(6, Math.max(1, Math.ceil(kmh / 18)));
+  BP.update({
+    speed:kmh, lat:18.5308, lon:73.8475, accuracy:4, heading, alt:562, trip, odo, rideMs, avg:38, top:top_, lean, maxL, maxR, battery:86,
+    nav:{active:true, dist:d, instruction:ROUTE[step][0], then:ROUTE[step][1], eta:new Date(Date.now() + mins * 60000).toTimeString().slice(0, 5), left:mins + " min", total:(mph ? (kmLeft * .621).toFixed(1) + " mi" : kmLeft.toFixed(1) + " km")},
+    music:{title:"Kun Faya Kun", artist:"A.R. Rahman", app:"Spotify", playing:true},
+    engine:BP.needs(full()).includes("obd") ? {rpm:1500 + (kmh - (gear - 1) * 18) * 260, redline:(BIKE[cfg.bikeId] || BIKE.other).redlineRpm, gear, coolant:88} : null,
+  });
+}
+
+buildPresets(); buildAll(); fit();
+setInterval(demo, 100);
 </script>
 </body>
 </html>

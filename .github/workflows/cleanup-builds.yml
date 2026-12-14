@@ -1,0 +1,24 @@
+# Deletes rider builds older than 7 days so releases don't pile up.
+name: cleanup-builds
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -u -d '7 days ago' +%s)
+          gh release list -R "$REPO" --limit 1000 --json tagName,createdAt \
+            --jq '.[] | select(.tagName | startswith("build-")) | "\(.tagName) \(.createdAt)"' |
+          while read -r tag created; do
+            if [ "$(date -u -d "$created" +%s)" -lt "$cutoff" ]; then
+              gh release delete "$tag" -R "$REPO" --yes --cleanup-tag
+            fi
+          done

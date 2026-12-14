@@ -3,3 +3,8 @@ app/build/
 .gradle/
 local.properties
 *.apk
+# written by tools/generate.py from a rider's settings
+app/src/main/AndroidManifest.xml
+app/src/main/assets/
+app/src/main/res/values/strings.xml
+app/src/main/res/drawable/ic_launcher_fg.xml

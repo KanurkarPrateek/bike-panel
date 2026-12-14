@@ -5,18 +5,13 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.drawable.BitmapDrawable
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -31,105 +26,91 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import android.widget.TextView
-import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.views.overlay.Polyline
-import org.osmdroid.views.overlay.TilesOverlay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONObject
 
+/**
+ * The whole screen is the shared display engine (assets/display) in a WebView, the same code the
+ * studio previews with. This activity only gathers live data and passes it in twice a second.
+ */
 class MainActivity : Activity() {
 
     private val ui = Handler(Looper.getMainLooper())
+    private lateinit var web: WebView
+    private lateinit var config: JSONObject
+    private lateinit var needs: Set<String>
     private lateinit var ride: RideTracker
-    private lateinit var leanSensor: LeanSensor
+    private var leanSensor: LeanSensor? = null
     private lateinit var locationManager: LocationManager
 
-    private lateinit var gauge: SpeedGaugeView
-    private lateinit var leanView: LeanView
-    private lateinit var map: MapView
-    private lateinit var meMarker: Marker
-    private lateinit var track: Polyline
-
-    private var following = true
+    private var lat: Double? = null
+    private var lon: Double? = null
     private var lean = 0f
-    private var maxLeanL = 0f
-    private var maxLeanR = 0f
-
-    private var demo: DemoRide? = null
+    private var maxL = 0f
+    private var maxR = 0f
     private var media: MediaController? = null
-
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
+    private var artKey: Any? = null
+    private var artUrl: String? = null
+    private var pageReady = false
 
     // ---------------------------------------------------------------- lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Configuration.getInstance().apply {
-            load(applicationContext, getSharedPreferences("osmdroid", MODE_PRIVATE))
-            userAgentValue = packageName
-        }
-        setContentView(R.layout.activity_main)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        goImmersive()
+        window.decorView.setBackgroundColor(Color.BLACK)
+
+        config = JSONObject(assets.open("config.json").bufferedReader().use { it.readText() })
+        needs = buildSet {
+            val arr = config.optJSONArray("needs")
+            for (i in 0 until (arr?.length() ?: 0)) add(arr!!.getString(i))
+        }
 
         ride = RideTracker(this)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
-        leanSensor = LeanSensor(this, { displayRotation() }) { onLean(it) }
+        if ("motion" in needs) leanSensor = LeanSensor(this, { displayRotation() }) { onLean(it) }
 
-        gauge = findViewById(R.id.gauge)
-        gauge.warnSpeed = prefs.getInt("warnSpeed", 100).toFloat()
-        leanView = findViewById(R.id.lean)
-        setupMap()
-        setupButtons()
-
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
-        }
+        web = WebView(this)
+        setContentView(web)
+        setupWeb()
+        goImmersive()
+        askPermissions()
     }
 
     override fun onResume() {
         super.onResume()
         goImmersive()
-        map.onResume()
+        web.onResume()
         startLocation()
-        leanSensor.start()
-        connectMedia()
-        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        leanSensor?.start()
+        if ("media" in needs) connectMedia()
         ui.post(tick)
-        if (prefs.getBoolean("demo", false)) startDemo()
     }
 
     override fun onPause() {
         super.onPause()
-        map.onPause()
+        web.onPause()
         locationManager.removeUpdates(gpsListener)
-        leanSensor.stop()
-        runCatching { unregisterReceiver(batteryReceiver) }
+        leanSensor?.stop()
         ui.removeCallbacks(tick)
-        demo?.stop()
         ride.save()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         startLocation()
+        askListenerAccess()
     }
 
-    @Deprecated("Back does nothing: this screen is meant to stay up while riding.")
+    @Deprecated("Back does nothing: this screen stays up while riding.")
     @Suppress("MissingSuperCall")
     override fun onBackPressed() {}
 
@@ -158,11 +139,127 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------------------------------------------------------------- web display
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setupWeb() {
+        web.setBackgroundColor(Color.BLACK)
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            allowFileAccess = false   // assets load through android_asset, nothing else on the phone
+        }
+        web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) { pageReady = true; push() }
+            // Never navigate the display itself away; open links (e.g. inside the map) outside.
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                if (url != null && url.startsWith("file:///android_asset/")) return false
+                url?.let { safeStart(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                return true
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "Android")
+        web.loadUrl("file:///android_asset/display/app.html")
+    }
+
+    /** Called from the page. Kept tiny: the config, and button presses. */
+    inner class Bridge {
+        @JavascriptInterface fun config(): String = config.toString()
+        @JavascriptInterface fun action(name: String) { ui.post { onAction(name) } }
+    }
+
+    private fun onAction(name: String) {
+        when (name) {
+            "openMaps" -> openMaps()
+            "openMusic" -> openMusicApp()
+            "play" -> media?.let {
+                if (it.playbackState?.state == PlaybackState.STATE_PLAYING) it.transportControls.pause()
+                else it.transportControls.play()
+            } ?: run { if (!hasListenerAccess()) askListenerAccess(force = true) else openMusicApp() }
+            "next" -> media?.transportControls?.skipToNext()
+            "prev" -> media?.transportControls?.skipToPrevious()
+            "menu" -> showMenu()
+        }
+        push()
+    }
+
+    private val tick = object : Runnable {
+        override fun run() { push(); ui.postDelayed(this, 500) }
+    }
+
+    /** Send the current ride state to the display. */
+    private fun push() {
+        if (!pageReady) return
+        val d = JSONObject()
+        val fresh = System.currentTimeMillis() - ride.lastFixAt < 5000
+        d.put("speed", if (fresh) ride.speedKmh.toDouble() else 0.0)
+        lat?.let { d.put("lat", it); d.put("lon", lon) }
+        if (ride.lastFixAt > 0) d.put("accuracy", ride.accuracyM.toDouble())
+        ride.bearing?.let { d.put("heading", it.toDouble()) }
+        ride.altitudeM?.let { d.put("alt", it) }
+        d.put("trip", ride.tripKm.toDouble()); d.put("odo", ride.odoKm.toDouble())
+        d.put("rideMs", ride.movingMs); d.put("avg", ride.avgKmh.toDouble()); d.put("top", ride.maxKmh.toDouble())
+        d.put("lean", if (ride.speedKmh > 3f) lean.toDouble() else 0.0)
+        d.put("maxL", maxL.toDouble()); d.put("maxR", maxR.toDouble())
+        batteryPct()?.let { d.put("battery", it) }
+
+        Nav.state?.takeIf { System.currentTimeMillis() - it.at < 5 * 60_000 }?.let { n ->
+            d.put("nav", JSONObject().put("active", true).put("dist", n.dist).put("instruction", n.instruction)
+                .put("icon", n.icon ?: JSONObject.NULL).put("eta", n.eta).put("left", n.left).put("total", n.total))
+        }
+        media?.let { m ->
+            val md = m.metadata
+            d.put("music", JSONObject()
+                .put("title", md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "")
+                .put("artist", md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "")
+                .put("app", appName(m.packageName))
+                .put("playing", m.playbackState?.state == PlaybackState.STATE_PLAYING)
+                .put("art", albumArt(md) ?: JSONObject.NULL))
+        }
+        web.evaluateJavascript("window.BP&&BP.update($d)", null)
+    }
+
+    // ---------------------------------------------------------------- permissions
+
+    private fun askPermissions() {
+        if ("gps" in needs && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+        } else askListenerAccess()
+    }
+
+    private fun hasListenerAccess(): Boolean =
+        (Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: "").contains(packageName)
+
+    /** Google Maps turns and music both need notification access; ask once, explain why. */
+    private fun askListenerAccess(force: Boolean = false) {
+        if (!("nav" in needs || "media" in needs) || hasListenerAccess()) return
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (!force && prefs.getBoolean("askedListener", false)) return
+        prefs.edit().putBoolean("askedListener", true).apply()
+        val what = listOfNotNull(
+            if ("nav" in needs) "show Google Maps' next turn" else null,
+            if ("media" in needs) "show and control your music" else null
+        ).joinToString(" and ")
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("One more permission")
+            .setMessage("To $what, allow \"${getString(R.string.app_name)}\" on the next screen. It only reads Google Maps and music apps.")
+            .setPositiveButton("Continue") { _, _ -> safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+            .setNegativeButton("Later", null)
+            .show()
+    }
+
     // ---------------------------------------------------------------- GPS
 
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            if (demo == null) onLocation(location)
+            ride.onLocation(location)
+            lat = location.latitude; lon = location.longitude
         }
         override fun onProviderEnabled(provider: String) {}
         override fun onProviderDisabled(provider: String) {}
@@ -171,414 +268,108 @@ class MainActivity : Activity() {
 
     @SuppressLint("MissingPermission")
     private fun startLocation() {
+        if ("gps" !in needs) return
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         runCatching {
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 500L, 0f, gpsListener, Looper.getMainLooper())
         }
-        // Show roughly where we are straight away, before the first GPS fix.
-        val last = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-            .mapNotNull { runCatching { locationManager.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.time }
-        if (last != null && meMarker.position.latitude == 0.0) {
-            val p = GeoPoint(last.latitude, last.longitude)
-            meMarker.position = p
-            map.controller.setCenter(p)
+        if (lat == null) {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .mapNotNull { runCatching { locationManager.getLastKnownLocation(it) }.getOrNull() }
+                .maxByOrNull { it.time }
+                ?.let { lat = it.latitude; lon = it.longitude }
         }
     }
-
-    private fun onLocation(loc: Location) {
-        ride.onLocation(loc)
-        val p = GeoPoint(loc.latitude, loc.longitude)
-        meMarker.position = p
-        ride.bearing?.let { meMarker.rotation = -it }   // marker rotation is counter-clockwise
-        if (ride.speedKmh >= 3f && ride.accuracyM <= 30f) {
-            track.addPoint(p)
-            if (track.actualPoints.size > 3000) track.setPoints(track.actualPoints.takeLast(2000))
-        }
-        if (following) {
-            map.controller.animateTo(p)
-            // Heading-up while moving so the road ahead is always "up" on the screen.
-            val b = ride.bearing
-            map.mapOrientation = if (b != null && ride.speedKmh > 5f) -b else map.mapOrientation
-        }
-        map.invalidate()
-        gauge.setSpeed(ride.speedKmh)
-        refreshTiles()
-    }
-
-    // ---------------------------------------------------------------- lean
 
     private fun onLean(deg: Float) {
         lean = deg
-        // The side stand tilts the bike too, so only record max lean while riding.
-        if (ride.speedKmh > 10f) {
-            if (deg < 0 && -deg > maxLeanL) maxLeanL = -deg
-            if (deg > 0 && deg > maxLeanR) maxLeanR = deg
+        if (ride.speedKmh > 10f) {   // the side stand tilts the bike too
+            if (deg < 0 && -deg > maxL) maxL = -deg
+            if (deg > 0 && deg > maxR) maxR = deg
         }
     }
 
-    // ---------------------------------------------------------------- map
+    // ---------------------------------------------------------------- music
 
-    private fun setupMap() {
-        map = findViewById(R.id.map)
-        map.setTileSource(TileSourceFactory.MAPNIK)
-        map.setMultiTouchControls(true)
-        map.zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
-        map.isTilesScaledToDpi = true
-        map.controller.setZoom(17.0)
-        map.overlayManager.tilesOverlay.setColorFilter(TilesOverlay.INVERT_COLORS)
-        map.overlayManager.tilesOverlay.loadingBackgroundColor = Color.parseColor("#15191F")
-        map.overlayManager.tilesOverlay.loadingLineColor = Color.parseColor("#262C35")
-
-        track = Polyline(map).apply {
-            outlinePaint.color = Color.parseColor("#FFB020")
-            outlinePaint.strokeWidth = 8f
-            outlinePaint.strokeCap = Paint.Cap.ROUND
-        }
-        map.overlays.add(track)
-
-        meMarker = Marker(map).apply {
-            icon = BitmapDrawable(resources, arrowBitmap())
-            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            isFlat = true
-            setInfoWindow(null)
-            setOnMarkerClickListener { _, _ -> true }
-        }
-        map.overlays.add(meMarker)
-
-        // Touching the map means "let me look around": stop following until recentre is tapped.
-        map.setOnTouchListener { _, ev ->
-            if (ev.action == MotionEvent.ACTION_MOVE) following = false
-            false
-        }
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
+        attach(list?.firstOrNull())
+    }
+    private val mediaCallback = object : MediaController.Callback() {
+        override fun onMetadataChanged(metadata: MediaMetadata?) = push()
+        override fun onPlaybackStateChanged(state: PlaybackState?) = push()
+        override fun onSessionDestroyed() = attach(null)
     }
 
-    private fun arrowBitmap(): Bitmap {
-        val s = (44 * resources.displayMetrics.density).toInt()
-        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = Color.parseColor("#55FFB020")
-        c.drawCircle(s / 2f, s / 2f, s / 2f, p)
-        val path = Path().apply {
-            moveTo(s / 2f, s * 0.12f)
-            lineTo(s * 0.80f, s * 0.82f)
-            lineTo(s / 2f, s * 0.66f)
-            lineTo(s * 0.20f, s * 0.82f)
-            close()
-        }
-        p.color = Color.parseColor("#FFB020")
-        c.drawPath(path, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = s * 0.04f; p.color = Color.WHITE
-        c.drawPath(path, p)
-        return bmp
+    private fun connectMedia() {
+        if (!hasListenerAccess()) return
+        val msm = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
+        val cn = ComponentName(this, MediaListener::class.java)
+        try {
+            msm.removeOnActiveSessionsChangedListener(sessionsListener)
+            msm.addOnActiveSessionsChangedListener(sessionsListener, cn)
+            attach(msm.getActiveSessions(cn).firstOrNull())
+        } catch (e: SecurityException) { attach(null) }
     }
 
-    // ---------------------------------------------------------------- buttons
-
-    private fun setupButtons() {
-        findViewById<View>(R.id.btnRecenter).setOnClickListener {
-            following = true
-            map.controller.animateTo(meMarker.position)
-            if (ride.speedKmh <= 5f) map.mapOrientation = 0f
-        }
-        findViewById<View>(R.id.btnZoomIn).setOnClickListener { map.controller.zoomIn() }
-        findViewById<View>(R.id.btnZoomOut).setOnClickListener { map.controller.zoomOut() }
-        findViewById<View>(R.id.btnNavigate).setOnClickListener { openNavigation() }
-
-        findViewById<View>(R.id.tileTrip).setOnLongClickListener {
-            confirm("Reset trip, max speed and ride time?") { resetTrip() }; true
-        }
-        leanView.setOnLongClickListener {
-            confirm("Recalibrate lean? Hold the bike upright first.") {
-                leanSensor.calibrate(); maxLeanL = 0f; maxLeanR = 0f
-            }; true
-        }
-
-        findViewById<View>(R.id.btnPrev).setOnClickListener { media?.transportControls?.skipToPrevious() }
-        findViewById<View>(R.id.btnNext).setOnClickListener { media?.transportControls?.skipToNext() }
-        findViewById<View>(R.id.btnPlay).setOnClickListener {
-            val m = media
-            if (m == null) {
-                if (!hasMediaAccess()) askMediaAccess() else openMusicApp()
-            } else if (m.playbackState?.state == PlaybackState.STATE_PLAYING) {
-                m.transportControls.pause()
-            } else {
-                m.transportControls.play()
-            }
-        }
-        findViewById<View>(R.id.musicInfo).setOnClickListener { openMusicApp() }
-        findViewById<View>(R.id.btnApps).setOnClickListener { showMenu() }
+    private fun attach(c: MediaController?) {
+        media?.unregisterCallback(mediaCallback)
+        media = c
+        c?.registerCallback(mediaCallback, ui)
+        push()
     }
 
-    private fun showMenu() {
-        val demoLabel = if (demo != null) "Stop demo ride" else "Start demo ride (test indoors)"
-        val items = arrayOf(
-            "Open music app",
-            "Open Google Maps",
-            "Reset trip",
-            "Recalibrate lean (bike upright)",
-            "Speed warning: ${gauge.warnSpeed.roundToInt()} km/h",
-            demoLabel,
-            "Allow music controls",
-            "Make this the home screen",
-            "Phone settings"
-        )
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> openMusicApp()
-                    1 -> openNavigation()
-                    2 -> confirm("Reset trip, max speed and ride time?") { resetTrip() }
-                    3 -> { leanSensor.calibrate(); maxLeanL = 0f; maxLeanR = 0f }
-                    4 -> pickWarnSpeed()
-                    5 -> if (demo != null) stopDemo() else startDemo()
-                    6 -> askMediaAccess()
-                    7 -> safeStart(Intent(Settings.ACTION_HOME_SETTINGS))
-                    8 -> safeStart(Intent(Settings.ACTION_SETTINGS))
-                }
-            }
-            .show()
+    /** Album art as a small data URL, re-encoded only when the song changes. */
+    private fun albumArt(md: MediaMetadata?): String? {
+        val bmp = md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: return null
+        val key = md?.getString(MediaMetadata.METADATA_KEY_TITLE) to bmp.generationId
+        if (key != artKey) {
+            artKey = key
+            artUrl = MediaListener.dataUrl(Bitmap.createScaledBitmap(bmp, 128, 128, true))
+        }
+        return artUrl
     }
 
-    private fun pickWarnSpeed() {
-        val options = listOf(60, 80, 100, 120, 140)
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Turn speed red above")
-            .setItems(options.map { "$it km/h" }.toTypedArray()) { _, i ->
-                gauge.warnSpeed = options[i].toFloat()
-                prefs.edit().putInt("warnSpeed", options[i]).apply()
-            }
-            .show()
-    }
+    private fun appName(pkg: String): String = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault("")
 
-    private fun resetTrip() {
-        ride.resetTrip(); maxLeanL = 0f; maxLeanR = 0f
-        track.setPoints(emptyList())
-        refreshTiles()
-    }
+    // ---------------------------------------------------------------- actions
 
-    private fun openNavigation() {
-        val p = meMarker.position
-        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.latitude},${p.longitude}?q="))
-        geo.setPackage("com.google.android.apps.maps")
-        if (!safeStart(geo)) safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.latitude},${p.longitude}")))
+    private fun openMaps() {
+        // If Google Maps is navigating, this brings it back; otherwise it opens ready to search.
+        val launch = packageManager.getLaunchIntentForPackage(MediaListener.MAPS)
+        if (launch != null && safeStart(launch)) return
+        safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${lat ?: 0.0},${lon ?: 0.0}")))
     }
 
     private fun openMusicApp() {
-        val pkg = media?.packageName
-        val launch = pkg?.let { packageManager.getLaunchIntentForPackage(it) }
+        val launch = media?.packageName?.let { packageManager.getLaunchIntentForPackage(it) }
         if (launch != null) { safeStart(launch); return }
-        val pick = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC)
-        safeStart(pick)
+        safeStart(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
+    }
+
+    private fun showMenu() {
+        val items = arrayOf("Reset trip", "Recalibrate lean (bike upright)", "Allow Google Maps turns & music", "Make this the home screen", "Phone settings")
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> { ride.resetTrip(); maxL = 0f; maxR = 0f }
+                    1 -> { leanSensor?.calibrate(); maxL = 0f; maxR = 0f }
+                    2 -> safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    3 -> safeStart(Intent(Settings.ACTION_HOME_SETTINGS))
+                    4 -> safeStart(Intent(Settings.ACTION_SETTINGS))
+                }
+            }.show()
     }
 
     private fun safeStart(i: Intent): Boolean = try {
         startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
     } catch (e: ActivityNotFoundException) { false } catch (e: SecurityException) { false }
 
-    private fun confirm(msg: String, yes: () -> Unit) {
-        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setMessage(msg)
-            .setPositiveButton("Yes") { _, _ -> yes() }
-            .setNegativeButton("No", null)
-            .show()
+    private fun batteryPct(): Int? {
+        val i = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+        return if (level >= 0) level * 100 / scale else null
     }
-
-    // ---------------------------------------------------------------- music
-
-    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
-        attachController(list?.firstOrNull())
-    }
-
-    private val mediaCallback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = refreshMusic()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = refreshMusic()
-        override fun onSessionDestroyed() { attachController(null) }
-    }
-
-    private fun hasMediaAccess(): Boolean {
-        val enabled = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
-        return enabled.contains(packageName)
-    }
-
-    private fun askMediaAccess() {
-        confirm("To show and control songs from Spotify, YouTube Music etc., allow \"Bike Panel\" on the next screen.") {
-            safeStart(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
-    }
-
-    private fun connectMedia() {
-        if (!hasMediaAccess()) { attachController(null); return }
-        val msm = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
-        val cn = ComponentName(this, MediaListener::class.java)
-        try {
-            msm.removeOnActiveSessionsChangedListener(sessionsListener)
-            msm.addOnActiveSessionsChangedListener(sessionsListener, cn)
-            attachController(msm.getActiveSessions(cn).firstOrNull())
-        } catch (e: SecurityException) {
-            attachController(null)
-        }
-    }
-
-    private fun attachController(c: MediaController?) {
-        media?.unregisterCallback(mediaCallback)
-        media = c
-        c?.registerCallback(mediaCallback, ui)
-        refreshMusic()
-    }
-
-    private fun refreshMusic() {
-        val title = findViewById<TextView>(R.id.songTitle)
-        val artist = findViewById<TextView>(R.id.songArtist)
-        val play = findViewById<TextView>(R.id.btnPlay)
-        val m = media
-        if (m == null) {
-            title.text = if (hasMediaAccess()) "Nothing playing" else "Music"
-            artist.text = if (hasMediaAccess()) "Start a song in any music app" else "Tap ▶ to allow music controls"
-            play.text = "▶"
-            return
-        }
-        val md = m.metadata
-        title.text = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "Unknown"
-        artist.text = listOfNotNull(
-            md?.getString(MediaMetadata.METADATA_KEY_ARTIST),
-            appName(m.packageName)
-        ).joinToString("  ·  ")
-        play.text = if (m.playbackState?.state == PlaybackState.STATE_PLAYING) "❚❚" else "▶"
-    }
-
-    private fun appName(pkg: String): String = runCatching {
-        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-    }.getOrDefault(pkg)
-
-    // ---------------------------------------------------------------- status + tiles
-
-    private var batteryText = ""
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context, i: Intent) {
-            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-            val pct = if (level >= 0) level * 100 / scale else 0
-            batteryText = "${if (plugged) "⚡" else "▮"} $pct%"
-            findViewById<TextView>(R.id.battery).apply {
-                text = batteryText
-                setTextColor(if (!plugged && pct < 20) getColor(R.color.warn) else getColor(R.color.text))
-            }
-        }
-    }
-
-    private val clockFmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-
-    /** Twice a second: clock, GPS status, tiles, lean bar. */
-    private val tick = object : Runnable {
-        override fun run() {
-            findViewById<TextView>(R.id.clock).text = clockFmt.format(Date())
-            refreshGpsStatus()
-            refreshTiles()
-            leanView.set(if (ride.speedKmh > 3f || demo != null) lean else 0f, maxLeanL, maxLeanR)
-            ui.postDelayed(this, 500)
-        }
-    }
-
-    private fun refreshGpsStatus() {
-        val v = findViewById<TextView>(R.id.gpsStatus)
-        val age = System.currentTimeMillis() - ride.lastFixAt
-        when {
-            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED -> {
-                v.text = "GPS: no permission"; v.setTextColor(getColor(R.color.warn))
-            }
-            ride.lastFixAt == 0L || age > 5000 -> {
-                v.text = "● GPS searching"; v.setTextColor(getColor(R.color.warn))
-                if (age > 5000 && demo == null) gauge.setSpeed(0f)
-            }
-            ride.accuracyM > 20f -> {
-                v.text = "● GPS ±${ride.accuracyM.roundToInt()} m"; v.setTextColor(getColor(R.color.accent))
-            }
-            else -> {
-                v.text = "● GPS ±${ride.accuracyM.roundToInt()} m"; v.setTextColor(getColor(R.color.ok))
-            }
-        }
-        findViewById<TextView>(R.id.heading).text = ride.bearing?.let { compass(it) } ?: ""
-    }
-
-    private fun refreshTiles() {
-        findViewById<TextView>(R.id.trip).text = String.format(Locale.US, "%.1f", ride.tripKm)
-        findViewById<TextView>(R.id.odo).text = String.format(Locale.US, "%.0f", ride.odoKm)
-        findViewById<TextView>(R.id.max).text = ride.maxKmh.roundToInt().toString()
-        findViewById<TextView>(R.id.avg).text = ride.avgKmh.roundToInt().toString()
-        findViewById<TextView>(R.id.alt).text = ride.altitudeM?.roundToInt()?.toString() ?: "–"
-        val mins = ride.movingMs / 60_000
-        findViewById<TextView>(R.id.rideTime).text = String.format(Locale.US, "%d:%02d", mins / 60, mins % 60)
-    }
-
-    private fun compass(b: Float): String {
-        val dirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-        return "${dirs[((b + 22.5f) / 45f).toInt() % 8]}  ${b.roundToInt()}°"
-    }
-
-    // ---------------------------------------------------------------- demo ride
-
-    private fun startDemo() {
-        demo?.stop()
-        val start = meMarker.position.takeIf { it.latitude != 0.0 } ?: GeoPoint(18.5204, 73.8567)
-        demo = DemoRide(start, ui, { onLocation(it) }, { onLean(it) }).also { it.start() }
-        following = true
-        findViewById<View>(R.id.demoBadge).visibility = View.VISIBLE
-        prefs.edit().putBoolean("demo", true).apply()
-    }
-
-    private fun stopDemo() {
-        demo?.stop(); demo = null
-        findViewById<View>(R.id.demoBadge).visibility = View.GONE
-        prefs.edit().putBoolean("demo", false).apply()
-        map.mapOrientation = 0f
-    }
-}
-
-/**
- * Fakes a ride so the whole dashboard can be checked indoors: speed rising and falling,
- * a winding route, and lean into each bend. Its distance does count on the trip meter.
- */
-private class DemoRide(
-    start: GeoPoint,
-    private val ui: Handler,
-    private val onLocation: (Location) -> Unit,
-    private val onLean: (Float) -> Unit
-) {
-    private var lat = start.latitude
-    private var lon = start.longitude
-    private var t = 0.0
-    private var heading = 30.0
-    private var running = false
-
-    private val step = object : Runnable {
-        override fun run() {
-            if (!running) return
-            t += 0.5
-            val kmh = 45 + 35 * sin(t / 9) + 8 * sin(t / 2.3)
-            val turnRate = 14 * sin(t / 6)                 // degrees per second
-            heading = (heading + turnRate * 0.5 + 360) % 360
-            val ms = kmh / 3.6
-            val d = ms * 0.5
-            lat += d * cos(Math.toRadians(heading)) / 111_320.0
-            lon += d * sin(Math.toRadians(heading)) / (111_320.0 * cos(Math.toRadians(lat)))
-
-            val loc = Location(LocationManager.GPS_PROVIDER).apply {
-                latitude = lat; longitude = lon
-                speed = ms.toFloat(); bearing = heading.toFloat()
-                accuracy = 4f; altitude = 560 + 20 * sin(t / 30)
-                time = System.currentTimeMillis()
-            }
-            onLocation(loc)
-            // Lean for a coordinated turn: tan(lean) = v * yawRate / g
-            val leanDeg = Math.toDegrees(kotlin.math.atan(ms * Math.toRadians(turnRate) / 9.81))
-            onLean(leanDeg.toFloat())
-            ui.postDelayed(this, 500)
-        }
-    }
-
-    fun start() { running = true; ui.post(step) }
-    fun stop() { running = false; ui.removeCallbacks(step) }
 }
