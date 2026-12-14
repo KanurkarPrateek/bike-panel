@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bike Panel — layouts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060708; --card:#111317; --card2:#16191E; --hair:rgba(255,255,255,.07);
+  --text:#F4F5F7; --mute:#8A919C; --faint:#565C66;
+  --amber:#FFB547; --red:#FF4D4D; --green:#1FA463; --greenDeep:#0E7A47; --blue:#5AA9FF;
+  --num:"Barlow Condensed", "Arial Narrow", sans-serif;
+  --ui:Inter, system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(1200px 600px at 50% 0%,#23262d,#121317 70%);min-height:100vh;font-family:var(--ui);color:var(--text);
+     display:flex;flex-direction:column;align-items:center;padding:28px 20px 40px}
+h1{font:600 15px var(--ui);color:#cfd3da;letter-spacing:.02em}
+.sub{font-size:13px;color:var(--mute);margin:6px 0 18px}
+
+/* layout switcher (outside the phone, for the preview) */
+.tabs{display:flex;gap:6px;background:#0c0d10;border:1px solid var(--hair);padding:5px;border-radius:14px;margin-bottom:22px}
+.tabs button{all:unset;cursor:pointer;padding:9px 18px;border-radius:10px;font:600 13px var(--ui);color:var(--mute)}
+.tabs button.on{background:#1d2026;color:var(--text);box-shadow:inset 0 0 0 1px var(--hair)}
+.tabs button small{display:block;font:500 11px var(--ui);color:var(--faint);margin-top:2px}
+
+/* phone */
+.phone{padding:12px 20px;border-radius:44px;background:linear-gradient(145deg,#1a1b1e,#050506);box-shadow:0 40px 80px #000a, inset 0 0 0 1.5px #2c2d31}
+.screen{position:relative;width:980px;height:452px;border-radius:30px;overflow:hidden;background:var(--bg)}
+.layout{position:absolute;inset:0;display:none;padding:10px}
+.layout.on{display:block}
+
+/* shared bits */
+.card{background:var(--card);border-radius:22px;box-shadow:inset 0 0 0 1px var(--hair);position:relative;overflow:hidden}
+.lbl{font:600 10.5px var(--ui);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.num{font-family:var(--num);font-weight:600;line-height:.9;letter-spacing:-.01em}
+.row{display:flex}
+.status{position:absolute;left:0;right:0;top:0;height:34px;display:flex;align-items:center;gap:14px;padding:0 22px;font:600 13px var(--ui);color:#cfd3da;z-index:5}
+.status .sp{flex:1}
+.ico{width:16px;height:16px;vertical-align:-3px}
+.dots{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6}
+.dots i{width:6px;height:6px;border-radius:3px;background:#ffffff30}
+.dots i.on{width:18px;background:#ffffffb0}
+
+/* Google map */
+.gmap{position:absolute;inset:0;overflow:hidden;background:#1d2127}
+.gmap iframe{position:absolute;left:-10%;top:-20%;width:120%;height:140%;border:0;
+  filter:invert(.92) hue-rotate(180deg) saturate(.75) brightness(.92) contrast(.92);pointer-events:none}
+.gmap .me{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+.gmap .shade{position:absolute;inset:0;pointer-events:none}
+.gbadge{position:absolute;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-radius:14px;background:#0b0c0fd9;
+  backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px var(--hair);font:600 12.5px var(--ui)}
+.gbadge svg{width:18px;height:18px}
+.mapbtn{position:absolute;width:54px;height:54px;border-radius:16px;background:#0b0c0fd9;backdrop-filter:blur(10px);
+  box-shadow:inset 0 0 0 1px var(--hair);display:grid;place-items:center}
+.mapbtn svg{width:24px;height:24px}
+
+/* next-turn card (Google Maps navigation, read from its notification) */
+.turn{background:linear-gradient(160deg,var(--green),var(--greenDeep));color:#fff}
+.turn .arrow{width:74px;height:74px;flex:none}
+.turn .dist{font-family:var(--num);font-weight:700;font-size:58px;line-height:.85}
+.turn .dist small{font-size:26px;font-weight:600;margin-left:3px;opacity:.9}
+.turn .road{font:600 15px var(--ui);opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .then{font:500 12px var(--ui);opacity:.75;display:flex;align-items:center;gap:6px}
+.turn .then svg{width:16px;height:16px}
+
+/* music */
+.art{border-radius:12px;background:linear-gradient(135deg,#7b2ff7,#f107a3 55%,#ffb547);flex:none}
+.mbtn{display:grid;place-items:center;border-radius:16px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--hair);flex:none}
+.mbtn svg{width:24px;height:24px;fill:var(--text)}
+.mbtn.play{background:var(--text)}
+.mbtn.play svg{fill:#0b0c0f}
+.prog{height:3px;border-radius:2px;background:#ffffff1a;overflow:hidden}
+.prog b{display:block;height:100%;width:38%;background:var(--text)}
+
+.over{color:var(--red)!important}
+
+/* notes under the phone */
+.prio{width:1020px;margin-top:28px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.prio div{background:#0e0f12;border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--hair)}
+.prio h3{font:700 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.prio p{font-size:13px;line-height:1.55;color:#b7bcc5}
+.why{width:1020px;margin-top:12px;background:#0e0f12;border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--hair);font-size:13px;line-height:1.6;color:#b7bcc5}
+.why b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<h1>Bike Panel: four ready-made layouts</h1>
+<div class="sub">Swipe on the phone to change layout. Navigate opens by itself when Google Maps starts a route. (Running a demo ride.)</div>
+
+<div class="tabs" id="tabs">
+  <button data-l="nav" class="on">Navigate<small>route active</small></button>
+  <button data-l="cruise">Cruise<small>no route</small></button>
+  <button data-l="twist">Twisties<small>hill roads</small></button>
+  <button data-l="night">Night<small>dim, minimal</small></button>
+</div>
+
+<div class="phone"><div class="screen" id="screen">
+
+<!-- ============ 1. NAVIGATE ============ -->
+<section class="layout on" id="L-nav">
+  <!-- map: right 64%, full height -->
+  <div class="card" style="position:absolute;left:330px;top:10px;right:10px;bottom:10px;border-radius:24px">
+    <div class="gmap" data-map></div>
+    <div class="gbadge" style="top:14px;right:14px"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>Google Maps</div>
+    <div class="mapbtn" style="right:14px;bottom:14px"><svg viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#FFB547"/></svg></div>
+    <!-- music pill floating on the map -->
+    <div style="position:absolute;left:14px;bottom:14px;right:84px;height:64px;border-radius:18px;background:#0b0c0fd9;backdrop-filter:blur(12px);box-shadow:inset 0 0 0 1px var(--hair);display:flex;align-items:center;gap:12px;padding:0 8px 0 8px">
+      <div class="art" style="width:48px;height:48px"></div>
+      <div style="flex:1;min-width:0">
+        <div style="font:600 14px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kun Faya Kun</div>
+        <div style="font:500 12px var(--ui);color:var(--mute)">A.R. Rahman · Spotify</div>
+      </div>
+      <div class="mbtn" style="width:48px;height:48px"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg></div>
+      <div class="mbtn play" style="width:54px;height:48px"><svg viewBox="0 0 24 24" data-pp><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+      <div class="mbtn" style="width:48px;height:48px"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg></div>
+    </div>
+  </div>
+
+  <!-- left rail: speed (top), next turn, ETA -->
+  <div style="position:absolute;left:10px;top:10px;width:310px;bottom:10px;display:flex;flex-direction:column;gap:10px">
+    <div class="card turn" style="height:168px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between">
+      <div class="row" style="gap:14px;align-items:center">
+        <svg class="arrow" viewBox="0 0 64 64" data-turn></svg>
+        <div><div class="dist" data-dist>350<small>m</small></div></div>
+      </div>
+      <div>
+        <div class="road" data-road>Turn right onto FC Road</div>
+        <div class="then" style="margin-top:4px">Then <svg viewBox="0 0 64 64" data-then></svg> <span data-thenroad>Jangli Maharaj Rd</span></div>
+      </div>
+    </div>
+    <div class="card" style="flex:1;padding:14px 18px;display:flex;flex-direction:column;justify-content:center">
+      <div class="row" style="align-items:flex-end;gap:10px">
+        <div class="num" data-speed style="font-size:118px">58</div>
+        <div style="padding-bottom:12px">
+          <div class="lbl" style="letter-spacing:.08em">km/h</div>
+          <div data-limit style="margin-top:8px;width:40px;height:40px;border-radius:50%;border:4px solid var(--red);background:#fff;color:#111;display:grid;place-items:center;font:700 15px var(--num)">60</div>
+        </div>
+      </div>
+      <div class="prog" style="margin-top:10px;height:4px"><b data-speedbar style="background:var(--amber)"></b></div>
+    </div>
+    <div class="card" style="height:70px;padding:0 18px;display:flex;align-items:center;justify-content:space-between">
+      <div><div class="num" style="font-size:30px;color:var(--green)" data-eta>17:58</div><div class="lbl">Arrive</div></div>
+      <div><div class="num" style="font-size:30px" data-left>14 min</div><div class="lbl">Left</div></div>
+      <div><div class="num" style="font-size:30px" data-km>6.8</div><div class="lbl">km</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. CRUISE ============ -->
+<section class="layout" id="L-cruise">
+  <div class="status" style="left:10px;right:10px;top:10px;padding:0 18px">
+    <span data-clock>17:44</span><span class="sp"></span>
+    <span style="color:var(--green)"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2"/></svg> GPS</span>
+    <span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="12" height="6" fill="currentColor" stroke="none"/><path d="M22 10v4"/></svg> 86%</span>
+  </div>
+  <!-- big speed, left -->
+  <div class="card" style="position:absolute;left:10px;top:50px;width:400px;height:276px;display:grid;place-items:center">
+    <svg viewBox="0 0 400 276" style="position:absolute;inset:0" data-arc></svg>
+    <div style="text-align:center;margin-top:18px">
+      <div class="num" data-speed style="font-size:150px">58</div>
+      <div class="lbl" style="margin-top:4px">km/h</div>
+    </div>
+  </div>
+  <!-- compact map -->
+  <div class="card" style="position:absolute;left:420px;top:50px;right:10px;height:276px;border-radius:22px">
+    <div class="gmap" data-map></div>
+    <div class="gbadge" style="top:12px;left:12px"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg><span data-heading>NE · Ganeshkhind Rd</span></div>
+    <div class="mapbtn" style="right:12px;bottom:12px;width:auto;padding:0 16px;font:700 13px var(--ui);gap:8px;display:flex;align-items:center">
+      <svg viewBox="0 0 24 24" style="width:20px;height:20px"><path fill="#1FA463" d="M12 2 4 21l8-4 8 4z"/></svg>Start route</div>
+  </div>
+  <!-- music: big targets -->
+  <div class="card" style="position:absolute;left:10px;bottom:10px;width:560px;height:106px;padding:0 12px;display:flex;align-items:center;gap:14px">
+    <div class="art" style="width:80px;height:80px;border-radius:14px"></div>
+    <div style="flex:1;min-width:0">
+      <div style="font:700 17px var(--ui)">Kun Faya Kun</div>
+      <div style="font:500 13px var(--ui);color:var(--mute);margin:3px 0 10px">A.R. Rahman · Spotify</div>
+      <div class="prog"><b></b></div>
+    </div>
+    <div class="mbtn" style="width:62px;height:76px"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg></div>
+    <div class="mbtn play" style="width:76px;height:76px;border-radius:20px"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+    <div class="mbtn" style="width:62px;height:76px"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg></div>
+  </div>
+  <!-- trip stats: small -->
+  <div class="card" style="position:absolute;left:580px;bottom:10px;right:10px;height:106px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center">
+    <div><div class="num" style="font-size:36px" data-trip>12.4</div><div class="lbl">Trip km</div></div>
+    <div style="border-left:1px solid var(--hair);border-right:1px solid var(--hair)"><div class="num" style="font-size:36px">0:23</div><div class="lbl">Ride</div></div>
+    <div><div class="num" style="font-size:36px">38</div><div class="lbl">Avg</div></div>
+  </div>
+</section>
+
+<!-- ============ 3. TWISTIES ============ -->
+<section class="layout" id="L-twist">
+  <div class="card" style="position:absolute;left:10px;top:10px;bottom:10px;width:560px">
+    <svg viewBox="0 0 560 432" style="position:absolute;inset:0" data-lean></svg>
+    <div style="position:absolute;left:0;right:0;top:150px;text-align:center">
+      <div class="num" data-speed style="font-size:132px">58</div>
+      <div class="lbl" style="margin-top:2px">km/h</div>
+    </div>
+    <div style="position:absolute;left:28px;bottom:22px"><div class="lbl">Max left</div><div class="num" style="font-size:40px;margin-top:4px" data-maxl>0°</div></div>
+    <div style="position:absolute;right:28px;bottom:22px;text-align:right"><div class="lbl">Max right</div><div class="num" style="font-size:40px;margin-top:4px" data-maxr>0°</div></div>
+  </div>
+  <div style="position:absolute;left:580px;top:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px">
+    <div class="card turn" style="height:118px;padding:14px 16px;display:flex;align-items:center;gap:14px">
+      <svg class="arrow" viewBox="0 0 64 64" data-turn style="width:64px;height:64px"></svg>
+      <div style="min-width:0"><div class="dist" data-dist style="font-size:50px">350<small>m</small></div><div class="road" data-road style="font-size:13px;margin-top:4px">Turn right onto FC Road</div></div>
+    </div>
+    <div class="card" style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+      <div style="padding:16px;border-right:1px solid var(--hair);border-bottom:1px solid var(--hair)"><div class="lbl">Top speed</div><div class="num" style="font-size:46px;margin-top:8px">94</div></div>
+      <div style="padding:16px;border-bottom:1px solid var(--hair)"><div class="lbl">Trip km</div><div class="num" style="font-size:46px;margin-top:8px" data-trip>12.4</div></div>
+      <div style="padding:16px;border-right:1px solid var(--hair)"><div class="lbl">Altitude</div><div class="num" style="font-size:46px;margin-top:8px">562<span style="font-size:22px;color:var(--mute)"> m</span></div></div>
+      <div style="padding:16px"><div class="lbl">Time</div><div class="num" style="font-size:46px;margin-top:8px" data-clock>17:44</div></div>
+    </div>
+    <div class="card" style="height:72px;display:flex;align-items:center;gap:10px;padding:0 8px">
+      <div class="art" style="width:52px;height:52px"></div>
+      <div style="flex:1;min-width:0;font:600 13px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Kun Faya Kun</div>
+      <div class="mbtn play" style="width:56px;height:56px"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></div>
+      <div class="mbtn" style="width:56px;height:56px"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. NIGHT ============ -->
+<section class="layout" id="L-night" style="background:#000">
+  <div style="position:absolute;left:0;right:0;top:22px;text-align:center;font:600 15px var(--ui);color:#5d6470" data-clock>17:44</div>
+  <div style="position:absolute;left:60px;top:70px;width:470px;text-align:center">
+    <div class="num" data-speed style="font-size:240px;color:#E8E9EC">58</div>
+    <div class="lbl" style="color:#5d6470;margin-top:8px">km/h</div>
+  </div>
+  <div style="position:absolute;right:60px;top:96px;width:320px">
+    <svg viewBox="0 0 64 64" data-turn data-night style="width:120px;height:120px"></svg>
+    <div class="num" data-dist style="font-size:80px;color:#3ddc84;margin-top:6px">350<small style="font-size:34px">m</small></div>
+    <div data-road style="font:600 16px var(--ui);color:#8a919c;margin-top:8px">Turn right onto FC Road</div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;gap:40px;font:600 14px var(--ui);color:#4d535c">
+    <span>Arrive <b style="color:#8a919c" data-eta>17:58</b></span><span>Trip <b style="color:#8a919c" data-trip>12.4</b> km</span><span>Kun Faya Kun</span>
+  </div>
+</section>
+
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+</div></div>
+
+<div class="prio">
+  <div><h3 style="color:var(--amber)">1 · Always, biggest</h3><p><b>Speed</b> and the <b>next turn</b> (arrow + distance). Read in under a second, so they get the biggest numbers and sit at the top-left, the part of the screen closest to the road in your eyeline.</p></div>
+  <div><h3 style="color:#cfd3da">2 · Glance often</h3><p><b>Map</b> (Google Maps), <b>arrival time</b>, <b>speed-limit sign</b>. Medium size. Colour only means something: green = route, red = over the limit.</p></div>
+  <div><h3 style="color:var(--mute)">3 · Now and then</h3><p><b>Music</b>, <b>trip km</b>, <b>clock</b>. Small text, but buttons at least 48 px so they work with gloves on.</p></div>
+  <div><h3 style="color:var(--faint)">4 · Rarely</h3><p>Odometer, average, altitude, top speed, phone battery. Shown only in Cruise and Twisties, or in the menu. They never take space from 1 and 2.</p></div>
+</div>
+<div class="why">
+  <b>How Google Maps fits in.</b> The map is a real Google Map inside the app. "Start route" (or the NAVIGATE button) opens the Google Maps app to pick a place and start navigation. Once it's running, Bike Panel reads Google Maps' turn-by-turn notification and shows the next turn in the green card, then switches to the <b>Navigate</b> layout on its own. You get Google's directions without ever looking at the small Google Maps screen.
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const $$=s=>document.querySelectorAll(s);
+const set=(s,v)=>$$(s).forEach(e=>e.innerHTML=v);
+
+// ---------- real Google Map (embed), dark via CSS filter
+$$("[data-map]").forEach(m=>{
+  m.innerHTML=`<iframe loading="eager" src="https://maps.google.com/maps?q=18.5308,73.8475&z=16&output=embed"></iframe>
+  <div class="shade" style="background:radial-gradient(ellipse at 50% 50%,transparent 45%,#0006)"></div>
+  <svg class="me" viewBox="0 0 46 46"><circle cx="23" cy="23" r="22" fill="#4285F433"/><circle cx="23" cy="23" r="12" fill="#4285F4" stroke="#fff" stroke-width="3"/><path d="M23 4 30 15H16z" fill="#4285F4"/></svg>`;
+});
+
+// ---------- turn arrows
+const ARROWS={
+  right:'<path d="M18 56V30a8 8 0 0 1 8-8h16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 10l14 12-14 12z" fill="currentColor"/>',
+  left:'<path d="M46 56V30a8 8 0 0 0-8-8H22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 10 12 22l14 12z" fill="currentColor"/>',
+  straight:'<path d="M32 58V20" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M18 24 32 6l14 18z" fill="currentColor"/>',
+  slight:'<path d="M22 58V40l18-18" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 12h20v20z" fill="currentColor"/>'
+};
+const ROUTE=[["right","Turn right onto FC Road"],["left","Turn left onto Jangli Maharaj Rd"],["straight","Continue on Ganeshkhind Rd"],["slight","Keep right towards University Rd"]];
+
+// ---------- cruise arc
+const arc=document.querySelector("[data-arc]");
+const A=(a,r,cx=200,cy=150)=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+const path=(a0,a1,r)=>{const[x0,y0]=A(a0,r),[x1,y1]=A(a1,r);return`M${x0} ${y0}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`};
+arc.innerHTML=`<defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#FFB547" stop-opacity=".35"/><stop offset="1" stop-color="#FFB547"/></linearGradient></defs>
+<path d="${path(140,400,118)}" stroke="#ffffff10" stroke-width="10" fill="none" stroke-linecap="round"/>
+<path id="arcP" stroke="url(#g1)" stroke-width="10" fill="none" stroke-linecap="round"/>
+${[0,20,40,60,80,100,120,140,160].map(v=>{const a=140+260*v/160;const[x,y]=A(a,96);return`<text x="${x}" y="${y+4}" fill="#565C66" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">${v}</text>`}).join("")}`;
+
+// ---------- twisties lean dial: half circle, bike tilts
+const lean=document.querySelector("[data-lean]");
+const LA=(d,r)=>A(-90+d,r,280,330);
+const lp=(d0,d1,r)=>{const[x0,y0]=LA(d0,r),[x1,y1]=LA(d1,r);return`M${x0} ${y0}A${r} ${r} 0 0 ${d1>d0?1:0} ${x1} ${y1}`};
+lean.innerHTML=`<path d="${lp(-60,60,250)}" stroke="#ffffff10" stroke-width="14" fill="none" stroke-linecap="round"/>
+${[-60,-45,-30,-15,0,15,30,45,60].map(d=>{const[x1,y1]=LA(d,232),[x2,y2]=LA(d,222);const[tx,ty]=LA(d,206);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#565C66" stroke-width="2"/><text x="${tx}" y="${ty+4}" fill="#565C66" font-size="11" font-family="Inter" font-weight="600" text-anchor="middle">${Math.abs(d)}°</text>`}).join("")}
+<path id="leanP" stroke="#FFB547" stroke-width="14" fill="none" stroke-linecap="round"/>
+<line id="mL" stroke="#F4F5F7" stroke-width="3"/><line id="mR" stroke="#F4F5F7" stroke-width="3"/>
+<text x="280" y="24" fill="#8A919C" font-size="10.5" font-family="Inter" font-weight="600" letter-spacing="1.5" text-anchor="middle">LEAN</text>
+<text id="leanT" x="280" y="58" fill="#F4F5F7" font-size="34" font-family="Barlow Condensed" font-weight="600" text-anchor="middle">0°</text>`;
+
+// ---------- layout switching
+const order=["nav","cruise","twist","night"];
+function show(l){order.forEach(k=>document.getElementById("L-"+k).classList.toggle("on",k===l));
+  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.l===l));
+  $$("#dots i").forEach((d,i)=>d.classList.toggle("on",order[i]===l));}
+$$("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.l));
+let sx=null;const sc=document.getElementById("screen");
+sc.addEventListener("pointerdown",e=>sx=e.clientX);
+sc.addEventListener("pointerup",e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)<60)return;
+  const cur=order.findIndex(k=>document.getElementById("L-"+k).classList.contains("on"));show(order[(cur+(dx<0?1:3))%4]);});
+
+// ---------- demo ride
+let t=0,maxL=0,maxR=0,trip=12.4,dist=350,step=0,kmLeft=6.8;
+function tick(){
+  t+=.1;
+  const kmh=Math.max(0,48+22*Math.sin(t/8)+6*Math.sin(t/2.1));
+  const turn=16*Math.sin(t/5);
+  const ms=kmh/3.6, lv=Math.atan(ms*(turn*Math.PI/180)/9.81)*180/Math.PI;
+  if(lv<0)maxL=Math.max(maxL,-lv);else maxR=Math.max(maxR,lv);
+  trip+=ms*.1/1000; kmLeft=Math.max(0,kmLeft-ms*.1/1000);
+  dist-=ms*.1*3; if(dist<=0){dist=320+Math.random()*500;step=(step+1)%ROUTE.length}
+
+  const v=Math.round(kmh), over=kmh>60;
+  $$("[data-speed]").forEach(e=>{e.textContent=v;e.classList.toggle("over",over&&!e.closest("#L-night"))});
+  $$("[data-speedbar]").forEach(e=>{e.style.width=Math.min(100,kmh/120*100)+"%";e.style.background=over?"var(--red)":"var(--amber)"});
+  document.getElementById("arcP").setAttribute("d",path(140,140+260*Math.min(kmh,160)/160+.1,118));
+  document.getElementById("arcP").setAttribute("stroke",over?"#FF4D4D":"url(#g1)");
+
+  const d=dist>=1000?(dist/1000).toFixed(1)+"<small>km</small>":(Math.round(dist/10)*10)+"<small>m</small>";
+  set("[data-dist]",d);
+  const [dir,road]=ROUTE[step],[ndir,nroad]=ROUTE[(step+1)%ROUTE.length];
+  $$("[data-turn]").forEach(e=>{e.innerHTML=ARROWS[dir];e.style.color=e.hasAttribute("data-night")?"#3ddc84":"#fff"});
+  $$("[data-then]").forEach(e=>{e.innerHTML=ARROWS[ndir];e.style.color="#fff"});
+  set("[data-road]",road); set("[data-thenroad]",nroad.replace(/^(Turn \w+ onto|Continue on|Keep right towards) /,""));
+  set("[data-trip]",trip.toFixed(1)); set("[data-km]",kmLeft.toFixed(1));
+  const now=new Date(), mins=Math.max(1,Math.round(kmLeft/0.5));
+  set("[data-clock]",now.toTimeString().slice(0,5)); set("[data-left]",mins+" min");
+  set("[data-eta]",new Date(now.getTime()+mins*60000).toTimeString().slice(0,5));
+
+  const c=Math.max(-60,Math.min(60,lv));
+  document.getElementById("leanP").setAttribute("d",Math.abs(c)<.5?"":lp(0,c,250));
+  document.getElementById("leanT").textContent=Math.round(Math.abs(lv))+"°"+(lv<-1?" L":lv>1?" R":"");
+  const ml=(id,deg)=>{const[x1,y1]=LA(deg,264),[x2,y2]=LA(deg,236);const e=document.getElementById(id);e.setAttribute("x1",x1);e.setAttribute("y1",y1);e.setAttribute("x2",x2);e.setAttribute("y2",y2)};
+  ml("mL",-Math.min(maxL,60)); ml("mR",Math.min(maxR,60));
+  set("[data-maxl]",Math.round(maxL)+"°"); set("[data-maxr]",Math.round(maxR)+"°");
+}
+setInterval(tick,100);tick();
+</script>
+</body>
+</html>
