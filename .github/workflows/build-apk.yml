@@ -56,8 +56,15 @@ jobs:
           BP_KEYSTORE_PASSWORD: ${{ secrets.BP_KEYSTORE_PASSWORD }}
           BP_VERSION_CODE: ${{ github.run_number }}
         run: |
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rider.jks"
-          export BP_KEYSTORE_FILE="$RUNNER_TEMP/rider.jks"
+          # With the shared release key (repo secret), new builds install over old ones.
+          # Without it, the build is signed with a throwaway key: it works, but updating
+          # means uninstalling first.
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rider.jks"
+            export BP_KEYSTORE_FILE="$RUNNER_TEMP/rider.jks"
+          else
+            echo "::warning::No BP_KEYSTORE_B64 secret: signing with a temporary key"
+          fi
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleRelease --no-daemon -q
           cp app/build/outputs/apk/release/app-release.apk "bike-panel-$BUILD_ID.apk"
