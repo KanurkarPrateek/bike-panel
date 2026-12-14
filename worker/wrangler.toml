@@ -13,7 +13,7 @@ MAX_BUILDS_PER_HOUR = "60"
 # then paste the id here.
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "REPLACE_WITH_KV_ID"
+id = "080e09654eab4ad6bfd9452b71192f01"
 
 # Secret (not in this file):  npx wrangler secret put GH_TOKEN
 # A fine-grained GitHub token for this repo only, with "Actions: read and write".
