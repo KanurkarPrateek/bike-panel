@@ -56,7 +56,9 @@ input[type=range]{flex:1;accent-color:#FFB547}
   background:radial-gradient(900px 500px at 50% 30%,#23262d,#0e0f12 75%)}
 .stage .hint{position:absolute;top:22px;font:500 12.5px Inter;color:#8a919c}
 .stage .hint b{color:#e9ebef}
-.phoneWrap{transform-origin:center}
+.phoneWrap{position:relative;flex:none}
+.phoneWrap > .phone,.prevWrap > .phone{position:absolute;left:0;top:0;transform-origin:0 0}
+.prevWrap{position:relative;margin:0 auto}
 .phone{padding:12px 20px;border-radius:44px;background:linear-gradient(145deg,#1a1b1e,#050506);box-shadow:0 40px 90px #000b, inset 0 0 0 1.5px #2c2d31}
 .legend{position:absolute;bottom:22px;display:flex;gap:16px;font:500 12px Inter;color:#8a919c}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
@@ -99,6 +101,23 @@ input[type=range]{flex:1;accent-color:#FFB547}
 .step.done{color:#c9cdd4}.step.done i{background:#1FA463;box-shadow:none;color:#fff}
 .step.fail{color:#FF5E5B}.step.fail i{background:#FF5E5B;box-shadow:none;color:#fff}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---- phones: preview pinned on top, controls scroll underneath ---- */
+@media (max-width: 860px){
+  html,body{height:auto}
+  body{flex-direction:column;overflow:auto}
+  .stage{order:-1;flex:none;position:sticky;top:0;z-index:20;padding:40px 10px 12px;background:#15171b;border-bottom:1px solid #ffffff10}
+  .stage .hint{top:13px;font-size:11.5px}
+  .legend{display:none}
+  .phone{padding:6px 10px;border-radius:24px}
+  .side{width:100%;height:auto;overflow:visible;border-right:0;padding:18px 16px 110px}
+  .brand,.lead{display:none}
+  .gen{width:100%;padding:12px 16px 16px}
+  .box{width:100vw;max-height:100vh;border-radius:0;padding:18px 14px}
+  .box .acts button{flex:1 1 auto;text-align:center}
+  .box .acts .sp{display:none}
+  .slotrow label{width:74px}
+}
 .buildbox{display:none;margin-top:16px;background:#0b0c0f;border-radius:16px;padding:18px 20px}
 .buildbox.on{display:block}
 .dlbtn{all:unset;cursor:pointer;display:inline-block;margin-top:12px;padding:13px 20px;border-radius:12px;background:#1FA463;color:#fff;font:700 14px Inter}
@@ -145,7 +164,7 @@ input[type=range]{flex:1;accent-color:#FFB547}
     <div class="field"><span class="l">Icon</span><div class="icons" id="icons"></div></div>
   </div>
 </aside>
-<div class="gen"><button id="genBtn">Build my app →</button></div>
+<div class="gen"><button id="genBtn">Finish my design →</button></div>
 
 <main class="stage" id="stage">
   <div class="hint">Live preview · <b>tap any box</b> to change what it shows</div>
@@ -155,7 +174,7 @@ input[type=range]{flex:1;accent-color:#FFB547}
 
 <div class="modal" id="modal"><div class="box">
   <div class="approw"><div class="appicon" id="mIcon"></div><div><b id="mTitle">Bike Panel</b><span id="mSub"></span></div></div>
-  <div class="prev"><div class="phone"><div class="screen" id="final"></div></div></div>
+  <div class="prev"><div class="prevWrap" id="prevWrap"><div class="phone"><div class="screen" id="final"></div></div></div></div>
   <div class="acts">
     <button class="pri" id="buildBtn">Build my APK</button>
     <button id="dl">Download settings</button>
@@ -169,6 +188,7 @@ input[type=range]{flex:1;accent-color:#FFB547}
     <div class="steps" id="steps"></div>
     <div id="buildResult"></div>
   </div>
+  <div class="note" id="soon">One-tap APK builds are coming soon. Your design is saved in this browser, and <b>Copy share link</b> reopens it anywhere.</div>
   <pre id="json"></pre>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -321,7 +341,19 @@ function render() {
   });
 }
 function buildAll() { buildBike(); buildTpls(); buildSlots(); buildLook(); render(); }
-function fit() { const s = $("stage"), w = s.clientWidth - 60, h = s.clientHeight - 140; $("phoneWrap").style.transform = `scale(${Math.min(1, w / 1020, h / 476)})`; }
+/* Scale a phone mock to fit, and size its box to match so the page lays out around it. */
+function scalePhone(wrap, maxW, maxH) {
+  const ph = wrap.querySelector(".phone"), w = ph.offsetWidth, h = ph.offsetHeight;
+  const s = Math.min(1, maxW / w, maxH / h);
+  ph.style.transform = `scale(${s})`; wrap.style.width = w * s + "px"; wrap.style.height = h * s + "px";
+}
+const mobile = () => matchMedia("(max-width: 860px)").matches;
+function fit() {
+  const st = $("stage");
+  if (mobile()) scalePhone($("phoneWrap"), innerWidth - 20, 9999);
+  else scalePhone($("phoneWrap"), st.clientWidth - 60, st.clientHeight - 140);
+  if ($("modal").classList.contains("on")) scalePhone($("prevWrap"), $("prevWrap").parentElement.clientWidth, innerHeight * 0.5);
+}
 addEventListener("resize", fit);
 
 /* ------------------------------------------------------------------ build modal */
@@ -334,8 +366,11 @@ $("genBtn").onclick = () => {
   $("mTitle").textContent = f.appName;
   $("mSub").textContent = [f.bike.make !== "Other" ? f.bike.make + " " + f.bike.model : "", BP.needs(f).length + " phone features", "Android 8+"].filter(Boolean).join(" · ");
   $("json").textContent = JSON.stringify(exportCfg(), null, 2);
-  $("buildbox").classList.remove("on"); $("buildBtn").style.display = "";
+  $("buildbox").classList.remove("on"); $("buildBtn").style.display = BUILD_API ? "" : "none";
+  $("dl").classList.toggle("pri", !BUILD_API);
+  $("soon").style.display = BUILD_API ? "none" : "";
   $("modal").classList.add("on");
+  fit();
 };
 $("closeM").onclick = () => { $("modal").classList.remove("on"); $("final").innerHTML = ""; BP.render($("screen"), full(), {editing:true, focus:focusSlot}); render(); };
 $("modal").onclick = e => { if (e.target.id === "modal") $("closeM").onclick(); };
