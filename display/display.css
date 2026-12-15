@@ -93,8 +93,8 @@
 .srow>svg{width:20px;height:20px;flex:none}
 .srow input{flex:1;min-width:0;border:0;outline:0;background:none;font:500 17px Inter;color:#202124}
 .srow .px{width:42px;height:42px;background:#f1f3f4;color:#5f6368;box-shadow:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{height:42px;padding:0 15px;border-radius:21px;background:#202124ee;color:#fff;font:600 14px Inter;border:1px solid #ffffff1f}
+.msearch .chips{display:flex;flex-wrap:wrap;gap:8px}
+.msearch .chips button{height:42px;padding:0 15px;border-radius:21px;background:#202124ee;color:#fff;font:600 14px Inter;border:1px solid #ffffff1f}
 @container (max-height:230px){.mtools [data-m=layer],.mtools [data-m=search]{display:none}}
 @container (max-height:160px){.gbadge,.mtools{display:none}}
 
