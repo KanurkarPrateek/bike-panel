@@ -61,7 +61,10 @@ async function startBuild(req, env, origin) {
     method: "POST",
     body: JSON.stringify({ ref: "main", inputs: { build_id: id, settings: b64 } }),
   });
-  if (!r.ok) return json({ error: "The build service is unavailable. Try again later." }, 502, origin);
+  if (!r.ok) {
+    console.log("dispatch failed", r.status, (await r.text()).slice(0, 300));
+    return json({ error: "The build service is unavailable. Try again later." }, 502, origin);
+  }
 
   await Promise.all([
     env.LIMITS.put(ipKey, String(+ipCount + 1), { expirationTtl: 7200 }),
