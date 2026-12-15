@@ -185,6 +185,7 @@ class MainActivity : Activity() {
             "next" -> media?.transportControls?.skipToNext()
             "prev" -> media?.transportControls?.skipToPrevious()
             "menu" -> showMenu()
+            else -> if (name.startsWith("nav:")) navigateTo(name.removePrefix("nav:"))
         }
         push()
     }
@@ -340,6 +341,16 @@ class MainActivity : Activity() {
         val launch = packageManager.getLaunchIntentForPackage(MediaListener.MAPS)
         if (launch != null && safeStart(launch)) return
         safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${lat ?: 0.0},${lon ?: 0.0}")))
+    }
+
+    /** Start Google Maps turn-by-turn to a place or a search ("petrol pump"), in two-wheeler mode. */
+    private fun navigateTo(raw: String) {
+        val q = raw.filter { it >= ' ' }.trim().take(120)
+        if (q.isEmpty()) return
+        val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(q) + "&mode=l"))
+            .setPackage(MediaListener.MAPS)
+        if (safeStart(nav)) return
+        safeStart(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination=" + Uri.encode(q))))
     }
 
     private fun openMusicApp() {

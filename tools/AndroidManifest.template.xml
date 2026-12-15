@@ -26,7 +26,8 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|uiMode|smallestScreenSize"
+            android:windowSoftInputMode="stateHidden|adjustPan"
             android:showWhenLocked="true"
             android:turnScreenOn="true">
             <intent-filter>

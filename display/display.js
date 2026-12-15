@@ -87,6 +87,16 @@
     round: '<circle cx="32" cy="28" r="12" fill="none" stroke="currentColor" stroke-width="7"/><path d="M32 40v18" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M42 6l12 8-14 6z" fill="currentColor"/>',
     pin: '<path d="M32 6a18 18 0 0 0-18 18c0 14 18 34 18 34s18-20 18-34A18 18 0 0 0 32 6z" fill="currentColor"/><circle cx="32" cy="24" r="7" fill="#0E7A47"/>',
   };
+  const MI = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>',
+    layer:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
+    plus:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    minus:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+    nav:    '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>',
+    x:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  };
+  const NEARBY = [["Petrol", "petrol pump"], ["Food", "restaurant"], ["Bike repair", "bike repair"], ["ATM", "atm"], ["Hospital", "hospital"], ["Parking", "parking"]];
   const GPIN = '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
   const I_PREV = '<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg>';
   const I_NEXT = '<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 19V5z"/></svg>';
@@ -139,7 +149,18 @@
           <div class="vig"></div>
           <svg class="me" viewBox="0 0 46 46"><circle cx="23" cy="23" r="22" fill="#4285F433"/><circle cx="23" cy="23" r="12" fill="#4285F4" stroke="#fff" stroke-width="3"/><path d="M23 4 30 15H16z" fill="#4285F4"/></svg>
           <div class="gbadge" data-act="openMaps">${GPIN}Google Maps</div>
-          <div class="recenter" data-act="openMaps"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="var(--accent)"/></svg></div></div>`;
+          <div class="mtools">
+            <button data-m="search" aria-label="Search">${MI.search}</button>
+            <button data-m="layer" aria-label="Map or satellite">${MI.layer}</button>
+            <button data-m="in" aria-label="Zoom in">${MI.plus}</button>
+            <button data-m="out" aria-label="Zoom out">${MI.minus}</button>
+          </div>
+          <button class="mfollow" data-m="follow">${MI.target}<span>Recenter</span></button>
+          <div class="mplace"><div class="pq"></div><button class="pgo" data-m="go">${MI.nav}<span>Navigate</span></button><button class="px" data-m="clear" aria-label="Close">${MI.x}</button></div>
+          <form class="msearch">
+            <div class="srow">${MI.search}<input enterkeyhint="search" placeholder="Search Google Maps" maxlength="120" autocomplete="off"><button type="button" class="px" data-m="close" aria-label="Close">${MI.x}</button></div>
+            <div class="chips">${NEARBY.map(([l, q]) => `<button type="button" data-q="${q}">${l}</button>`).join("")}</div>
+          </form></div>`;
       case "eta":
         return `<div class="card w-eta" data-act="openMaps">
           <div class="first"><div class="num" data-eta>--:--</div><div class="lbl">Arrive</div></div>
@@ -220,6 +241,7 @@
     }).join("");
     el.innerHTML = st + `<div class="grid" style="grid-template-columns:${T.cols};grid-template-rows:${T.rows};grid-template-areas:${T.areas}">${slots}</div>`;
     mapState.clear();
+    el.querySelectorAll("[data-map]").forEach(m => wireMap(m, !!opts.editing));
     if (!opts.editing) {
       el.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", e => {
         e.stopPropagation();
@@ -242,6 +264,84 @@
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
   }
+
+  // ------------------------------------------------------------------ Google map
+  // The map is Google's embedded map. Inside it the rider can drag and pinch like in Google Maps.
+  // Around it: our own large buttons for zoom, map/satellite, search and nearby places, and
+  // "Navigate", which hands the destination to the Google Maps app for turn-by-turn.
+  function mapOf(m) {
+    let st = mapState.get(m);
+    if (!st) { st = { z: 16, sat: false, follow: true, q: null, at: null, me: null, since: 0 }; mapState.set(m, st); }
+    return st;
+  }
+  function drawMap(m) {
+    const st = mapOf(m), c = st.at || st.me;
+    if (!c && !st.q) return;
+    const ll = c ? `${c.lat.toFixed(5)},${c.lon.toFixed(5)}` : "";
+    const q = st.q ? encodeURIComponent(st.q) + (ll ? "&ll=" + ll : "") : ll;
+    let f = m.querySelector("iframe");
+    if (!f) {
+      f = document.createElement("iframe");
+      f.setAttribute("loading", "eager");
+      f.setAttribute("title", "Google Map");
+      m.prepend(f);
+    }
+    f.src = `https://maps.google.com/maps?q=${q}&z=${st.z}${st.sat ? "&t=k" : ""}&output=embed`;
+    m.classList.toggle("sat", st.sat);
+    m.classList.toggle("explore", !st.follow);
+    m.classList.toggle("hasq", !!st.q);
+    const pq = m.querySelector(".pq");
+    if (pq) pq.textContent = st.q || "";
+  }
+  function explore(m) {
+    const st = mapOf(m);
+    if (st.follow) { st.follow = false; st.since = Date.now(); m.classList.add("explore"); }
+  }
+  function follow(m) {
+    const st = mapOf(m);
+    st.follow = true; st.q = null; st.at = st.me;
+    m.classList.remove("searching");
+    drawMap(m);
+  }
+  function search(m, q) {
+    q = String(q || "").trim().slice(0, 120);
+    if (!q) return;
+    const st = mapOf(m);
+    st.q = q; st.follow = false; st.since = Date.now(); st.at = st.me; st.z = Math.min(st.z, 14);
+    m.classList.remove("searching");
+    const i = m.querySelector("input"); if (i) i.blur();
+    drawMap(m);
+  }
+  function navigateTo(q) {
+    if (BP.onAction) return BP.onAction("nav:" + q);
+    window.open("https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&destination=" + encodeURIComponent(q), "_blank", "noopener");
+  }
+  function wireMap(m, editing) {
+    if (editing) return;
+    m.addEventListener("click", e => {
+      const b = e.target.closest("[data-m],[data-q]");
+      if (!b || !m.contains(b)) return;
+      e.stopPropagation();
+      const st = mapOf(m), k = b.dataset.m;
+      if (b.dataset.q) return search(m, b.dataset.q);
+      if (k === "in" || k === "out") { st.z = Math.max(3, Math.min(21, st.z + (k === "in" ? 1 : -1))); if (st.follow) st.at = st.me; drawMap(m); }
+      else if (k === "layer") { st.sat = !st.sat; drawMap(m); }
+      else if (k === "follow") follow(m);
+      else if (k === "search") { m.classList.add("searching"); const i = m.querySelector("input"); i.value = ""; i.focus(); }
+      else if (k === "close") m.classList.remove("searching");
+      else if (k === "clear") follow(m);
+      else if (k === "go" && st.q) navigateTo(st.q);
+    });
+    const form = m.querySelector("form");
+    form.addEventListener("submit", e => { e.preventDefault(); search(m, form.querySelector("input").value); });
+  }
+  // A touch inside Google's map moves focus into it: that is the rider exploring, so stop following.
+  window.addEventListener("blur", () => setTimeout(() => {
+    const f = document.activeElement;
+    if (f && f.tagName === "IFRAME" && f.parentElement && f.parentElement.matches("[data-map]")) {
+      explore(f.parentElement);   // tapping any of our buttons brings focus back, ready for the next touch
+    }
+  }, 0));
 
   /**
    * data = {
@@ -289,12 +389,14 @@
     // map: re-centre the Google map when we've moved far enough from where it was drawn
     if (d.lat != null) {
       all("[data-map]").forEach(m => {
-        const here = { lat: d.lat, lon: d.lon }, was = mapState.get(m);
-        if (was && metres(was, here) < 250) return;
-        mapState.set(m, here);
-        let f = m.querySelector("iframe");
-        if (!f) { f = document.createElement("iframe"); f.setAttribute("loading", "eager"); m.prepend(f); }
-        f.src = `https://maps.google.com/maps?q=${here.lat.toFixed(5)},${here.lon.toFixed(5)}&z=16&output=embed`;
+        const st = mapOf(m), here = { lat: d.lat, lon: d.lon };
+        st.me = here;
+        // Hand the map back to "follow me" if the rider explored it and then rode on for a while.
+        if (!st.follow && !st.q && kmh > 15 && Date.now() - st.since > 60000) { st.follow = true; st.at = null; }
+        if (!st.follow) return;
+        if (st.at && metres(st.at, here) < 250) return;
+        st.at = here;
+        drawMap(m);
       });
     }
 
